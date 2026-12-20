@@ -1,6 +1,6 @@
 """
 Khair · Group Fund Dashboard
-Single-file Streamlit app — Mobile responsive, animated multi-chart slider
+Single-file Streamlit app — Mobile responsive, single trend chart, reminder quick-view tiles
 """
 from __future__ import annotations
 
@@ -482,7 +482,7 @@ def fetch_gold():
 
 
 # ═══════════════════════════════════════════════════════════════
-# CSS — mobile responsive + chart slider
+# CSS
 # ═══════════════════════════════════════════════════════════════
 def inject_css():
     st.html("""
@@ -931,57 +931,6 @@ def inject_css():
       transition: width 1s var(--ease);
     }
 
-    /* ═══ CHART SLIDER ═══ */
-    .khair-slider-wrap {
-      position: relative;
-      animation: fadeUp .55s var(--ease) both;
-      margin-bottom: 14px;
-    }
-    .khair-slider-head {
-      display: flex; align-items: center; justify-content: space-between;
-      margin-bottom: 12px; gap: 12px; flex-wrap: wrap;
-    }
-    .khair-slider-title {
-      font-size: 15px; font-weight: 700; color: var(--ink);
-      display: flex; align-items: center; gap: 8px;
-    }
-    .khair-slider-dots {
-      display: flex; gap: 6px; align-items: center;
-    }
-    .khair-slider-dots span {
-      width: 8px; height: 8px; border-radius: 50%;
-      background: var(--border); transition: all .3s var(--ease);
-      cursor: pointer;
-    }
-    .khair-slider-dots span.active {
-      background: var(--primary-bright);
-      width: 22px; border-radius: 4px;
-      box-shadow: 0 0 8px var(--primary-bright);
-    }
-    .khair-slider {
-      display: flex;
-      overflow-x: auto;
-      scroll-snap-type: x mandatory;
-      scroll-behavior: smooth;
-      gap: 12px;
-      padding-bottom: 8px;
-      scrollbar-width: thin;
-    }
-    .khair-slider::-webkit-scrollbar { height: 4px; }
-    .khair-slider::-webkit-scrollbar-track { background: transparent; }
-    .khair-slider::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
-    .khair-slide {
-      flex: 0 0 100%;
-      min-width: 100%;
-      scroll-snap-align: start;
-      scroll-snap-stop: always;
-    }
-    .khair-slide-inner {
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: var(--radius); padding: 16px;
-      box-shadow: var(--shadow-sm); min-width: 0;
-    }
-
     .khair-ring-wrap { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
     .khair-ring {
       width: 100px; height: 100px; border-radius: 50%; flex-shrink: 0; position: relative;
@@ -1404,10 +1353,6 @@ def inject_css():
       [data-testid="stDialog"] div[style*="grid-template-columns:repeat(4,1fr)"] {
         grid-template-columns: repeat(2, 1fr) !important;
       }
-
-      .khair-slider-head { gap: 8px; }
-      .khair-slider-title { font-size: 13.5px; }
-      .khair-slide-inner { padding: 12px; }
     }
 
     /* ═══ RESPONSIVE — SMALL MOBILE ═══ */
@@ -1804,7 +1749,7 @@ if st.session_state.selected_month_popup:
 page = st.session_state.page
 
 # ═══════════════════════════════════════════════════════════════
-# DASHBOARD
+# DASHBOARD — single trend chart + compact progress + pending + gold
 # ═══════════════════════════════════════════════════════════════
 if page == "dashboard":
     render_ticker()
@@ -1815,7 +1760,6 @@ if page == "dashboard":
     """)
 
     inactive_count = total - active_total
-    # Compact row: 4 KPIs + 1 mini progress (5 columns on desktop)
     st.html(f"""
     <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:20px 0 16px"
          class="khair-kpi-row-dash">
@@ -1853,47 +1797,8 @@ if page == "dashboard":
     </div>
     """)
 
-    # ═══ CHART SLIDER ═══
-    st.html("""
-    <div class="khair-slider-wrap">
-      <div class="khair-slider-head">
-        <div class="khair-slider-title">
-          <span style="width:4px;height:16px;border-radius:2px;background:linear-gradient(180deg,var(--primary-bright),var(--primary))"></span>
-          Fund analytics
-        </div>
-        <div class="khair-slider-dots" id="khairSliderDots">
-          <span class="active"></span>
-          <span></span>
-          <span></span>
-        </div>
-      </div>
-      <div class="khair-slider" id="khairSlider">
-        <div class="khair-slide">
-          <div class="khair-slide-inner">
-            <h3 style="margin:0 0 4px;font-size:14.5px;font-weight:650;color:var(--ink)">Collection trend</h3>
-            <div style="font-size:12px;color:var(--muted);margin-bottom:10px">Monthly contributions vs target</div>
-            <div id="khairSlide1"></div>
-          </div>
-        </div>
-        <div class="khair-slide">
-          <div class="khair-slide-inner">
-            <h3 style="margin:0 0 4px;font-size:14.5px;font-weight:650;color:var(--ink)">Paid vs Pending</h3>
-            <div style="font-size:12px;color:var(--muted);margin-bottom:10px">Members who paid each month</div>
-            <div id="khairSlide2"></div>
-          </div>
-        </div>
-        <div class="khair-slide">
-          <div class="khair-slide-inner">
-            <h3 style="margin:0 0 4px;font-size:14.5px;font-weight:650;color:var(--ink)">Top pending members</h3>
-            <div style="font-size:12px;color:var(--muted);margin-bottom:10px">Ranked by unpaid months</div>
-            <div id="khairSlide3"></div>
-          </div>
-        </div>
-      </div>
-    </div>
-    """)
-
-    # Slide 1: Collection trend
+    # Single full-width collection trend chart
+    st.html('<div class="khair-section-heading">Collection trend</div>')
     chart_df = data["monthly"].melt(
         id_vars=["Month"],
         value_vars=["Collected (BHD)", "Expected (BHD)"],
@@ -1903,7 +1808,7 @@ if page == "dashboard":
     grid_color = "rgba(100,140,220,.08)" if is_dark else "rgba(15,20,25,.06)"
     trend_chart = (
         alt.Chart(chart_df)
-        .mark_line(point=alt.OverlayMarkDef(size=50, filled=True), strokeWidth=2.5)
+        .mark_line(point=alt.OverlayMarkDef(size=55, filled=True), strokeWidth=2.5)
         .encode(
             x=alt.X("Month:N", title=None, sort=months, axis=alt.Axis(labelAngle=0)),
             y=alt.Y("BHD:Q", title="BHD", scale=alt.Scale(zero=True)),
@@ -1915,93 +1820,14 @@ if page == "dashboard":
             ),
             tooltip=["Month:N", "Series:N", alt.Tooltip("BHD:Q", format=",.2f")],
         )
-        .properties(height=220)
+        .properties(height=240)
         .configure_view(stroke=None)
         .configure_axis(gridColor=grid_color, labelColor=axis_color,
                         titleColor=axis_color, domainColor=grid_color, tickColor=grid_color)
     )
     st.altair_chart(trend_chart, width="stretch", key="chart_trend")
 
-    # Slide 2: Paid vs Pending members bar chart
-    paid_data = []
-    for _, r in data["monthly"].iterrows():
-        paid_data.append({
-            "Month": month_label(r["Month"]),
-            "Paid": int(r["Paid members"]),
-            "Pending": total - int(r["Paid members"]),
-        })
-    paid_df = pd.DataFrame(paid_data)
-    paid_long = paid_df.melt(id_vars=["Month"], value_vars=["Paid", "Pending"],
-                             var_name="Status", value_name="Count")
-    bar_chart = (
-        alt.Chart(paid_long)
-        .mark_bar(cornerRadiusTopLeft=3, cornerRadiusTopRight=3)
-        .encode(
-            x=alt.X("Month:N", title=None, sort=[month_label(m) for m in months],
-                    axis=alt.Axis(labelAngle=0)),
-            y=alt.Y("Count:Q", title="Members", stack="zero"),
-            color=alt.Color(
-                "Status:N",
-                scale=alt.Scale(domain=["Paid", "Pending"], range=["#059669", "#DC2626"]),
-                legend=alt.Legend(orient="top", title=None),
-            ),
-            tooltip=["Month:N", "Status:N", "Count:Q"],
-        )
-        .properties(height=220)
-        .configure_view(stroke=None)
-        .configure_axis(gridColor=grid_color, labelColor=axis_color,
-                        titleColor=axis_color, domainColor=grid_color, tickColor=grid_color)
-    )
-    st.altair_chart(bar_chart, width="stretch", key="chart_paid")
-
-    # Slide 3: Top pending members horizontal bar
-    top_pending = pending[:8] if pending else []
-    if top_pending:
-        pend_df = pd.DataFrame([
-            {"Name": d["Name"], "Unpaid": d["Unpaid months"], "Amount": d["Amount due"]}
-            for d in reversed(top_pending)
-        ])
-        pend_chart = (
-            alt.Chart(pend_df)
-            .mark_bar(cornerRadiusEnd=3)
-            .encode(
-                y=alt.Y("Name:N", title=None, sort="-x"),
-                x=alt.X("Unpaid:Q", title="Unpaid months"),
-                color=alt.Color("Unpaid:Q",
-                                scale=alt.Scale(domain=[1, 5], range=["#F59E0B", "#DC2626"]),
-                                legend=None),
-                tooltip=["Name:N", "Unpaid:Q", alt.Tooltip("Amount:Q", title="BHD due", format=",.0f")],
-            )
-            .properties(height=220)
-            .configure_view(stroke=None)
-            .configure_axis(gridColor=grid_color, labelColor=axis_color,
-                            titleColor=axis_color, domainColor=grid_color, tickColor=grid_color)
-        )
-        st.altair_chart(pend_chart, width="stretch", key="chart_pending")
-    else:
-        st.success("Everyone is paid through the selected month.")
-
-    # JS to wire slider dots
-    st.html("""
-    <script>
-      (() => {
-        const slider = document.getElementById('khairSlider');
-        const dots = document.querySelectorAll('#khairSliderDots span');
-        if (!slider || !dots.length) return;
-        slider.addEventListener('scroll', () => {
-          const idx = Math.round(slider.scrollLeft / slider.clientWidth);
-          dots.forEach((d, i) => d.classList.toggle('active', i === idx));
-        });
-        dots.forEach((d, i) => {
-          d.addEventListener('click', () => {
-            slider.scrollTo({ left: slider.clientWidth * i, behavior: 'smooth' });
-          });
-        });
-      })();
-    </script>
-    """)
-
-    # ═══ PENDING + GOLD ═══
+    # Pending + gold
     st.html('<div class="khair-grid-2">')
     with st.container():
         if pending:
@@ -2053,7 +1879,7 @@ if page == "dashboard":
         """)
     st.html('</div>')
 
-    # Extra responsive CSS for the 5-column KPI row
+    # Responsive for 5-col KPI row
     st.html("""
     <style>
       @media (max-width: 1200px) {
@@ -2367,7 +2193,7 @@ elif page == "gold":
         st.caption("Approximate 5-year trend anchored to current live rate")
 
 # ═══════════════════════════════════════════════════════════════
-# REMINDERS
+# REMINDERS — Personal tab now shows quick-view tiles + month grid
 # ═══════════════════════════════════════════════════════════════
 elif page == "reminders":
     st.html(f"""
@@ -2408,6 +2234,56 @@ elif page == "reminders":
             row = members.loc[members["Name"] == pick].iloc[0]
             um = [m for m in months_to_date if float(row[m]) <= 0]
             due = len(um) * fee
+            paid_n = int(sum(row[mm] > 0 for mm in months_to_date))
+            unpaid_n = len(months_to_date) - paid_n
+            total_paid = float(members.loc[members["Name"] == pick, months].sum().sum())
+            is_active = row["Status"] == "Active"
+            dot_cls = "active" if is_active else "inactive"
+
+            # ═══ Quick view tiles ═══
+            st.html('<div class="khair-section-heading">Quick view</div>')
+            st.html(f"""
+            <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;
+                        animation: popIn .4s var(--ease) both;flex-wrap:wrap">
+              <span class="khair-dot {dot_cls}" style="width:12px;height:12px"></span>
+              <div style="font-size:20px;font-weight:800;letter-spacing:-.5px;color:var(--ink)">{pick}</div>
+              <span style="font-size:11px;color:var(--muted);margin-left:auto;
+                           padding:3px 9px;border-radius:999px;
+                           background:var(--surface-2);border:1px solid var(--border)">
+                {"Active" if is_active else "Inactive"}
+              </span>
+            </div>
+            """)
+            st.html(f"""
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px">
+              <div class="khair-kpi success" style="--i:0;padding:14px">
+                <div class="head"><div class="label">Paid months</div><div class="ic">✓</div></div>
+                <div class="value" style="font-size:22px"><span>{paid_n}</span></div>
+                <div class="hint">of {len(months_to_date)}</div>
+              </div>
+              <div class="khair-kpi danger" style="--i:1;padding:14px">
+                <div class="head"><div class="label">Pending</div><div class="ic">!</div></div>
+                <div class="value" style="font-size:22px"><span>{unpaid_n}</span></div>
+                <div class="hint">behind</div>
+              </div>
+              <div class="khair-kpi primary" style="--i:2;padding:14px">
+                <div class="head"><div class="label">Total paid</div><div class="ic">✦</div></div>
+                <div class="value" style="font-size:22px"><span class="cur">BHD</span><span>{total_paid:,.0f}</span></div>
+                <div class="hint">all months</div>
+              </div>
+              <div class="khair-kpi warn" style="--i:3;padding:14px">
+                <div class="head"><div class="label">Outstanding</div><div class="ic">◆</div></div>
+                <div class="value" style="font-size:22px"><span class="cur">BHD</span><span>{due:,.0f}</span></div>
+                <div class="hint">{len(um)} × BHD {int(fee)}</div>
+              </div>
+            </div>
+            """)
+
+            st.html('<div class="khair-section-heading">Month-by-month</div>')
+            st.html(render_month_grid(row, months))
+
+            # ═══ Message compose ═══
+            st.html('<div class="khair-section-heading">Reminder message</div>')
             default_msg = (
                 f"🌿 *Khair Group Fund | Contribution Reminder*\n\n"
                 f"Hi, Good Day! {pick},\n\n"
