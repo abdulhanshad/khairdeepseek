@@ -2,3 +2,4 @@ streamlit>=1.40
 pandas>=2.2
 altair>=5.0
 requests>=2.31
+fpdf2>=2.7.8
