@@ -1,6 +1,8 @@
 """
 Khair · Group Fund Dashboard
-Single-file Streamlit app
+Single-file Streamlit app — Light default, Dark toggle,
+Animated popups with faded backdrop, Gold 5-year trend,
+WhatsApp image generator, Professional PDF reports
 """
 from __future__ import annotations
 
@@ -27,9 +29,6 @@ SHEET_CSV_URL = (
     "pub?output=csv"
 )
 BAHRAIN_GOLD_URL = "https://gulfnews.com/gold-forex/bahrain-gold-prices"
-# 5-year price history endpoint (goldapi via free proxy — fallback to synthetic)
-GOLD_HISTORY_URL = "https://api.metalpriceapi.com/v1/timeframe"
-
 HOLDINGS = {
     "22K gold": {"karat": 22, "grams": 7.7},
     "24K biscuit": {"karat": 24, "grams": 10.0},
@@ -167,7 +166,6 @@ def parse_sheet(text):
     monthly = []
     for month in months:
         collected = float(df[month].sum())
-        active_count = int((df["Status"] == "Active").sum())
         paid_count = int((df[month] > 0).sum())
         total_count = len(df)
         monthly.append({
@@ -270,7 +268,7 @@ def normalize_phone(v):
 
 
 # ═══════════════════════════════════════════════════════════════
-# PDF REPORT
+# PDF
 # ═══════════════════════════════════════════════════════════════
 def _clean_pdf_cell(v):
     if v is None:
@@ -429,7 +427,6 @@ def make_pdf(title, subtitle, sections, kpis=None):
 # WHATSAPP IMAGE
 # ═══════════════════════════════════════════════════════════════
 def make_whatsapp_image(data, month, pending, active_total, due_amount, gold_pnl, iban):
-    """Generate a branded PNG card for WhatsApp."""
     width = 1080
     height = 1600
     img = Image.new("RGB", (width, height), NAVY_DARK)
@@ -448,11 +445,9 @@ def make_whatsapp_image(data, month, pending, active_total, due_amount, gold_pnl
                 continue
         return ImageFont.load_default()
 
-    # Top navy band
     draw.rectangle((0, 0, width, 220), fill=NAVY_SURFACE)
     draw.rectangle((0, 220, width, 228), fill=CHERRY_BRIGHT)
 
-    # Brand mark
     draw.rounded_rectangle((48, 48, 148, 148), radius=22, fill=CHERRY_BRIGHT)
     draw.text((98, 98), "خ", font=f(64, True), fill=WHITE, anchor="mm")
 
@@ -460,7 +455,6 @@ def make_whatsapp_image(data, month, pending, active_total, due_amount, gold_pnl
     draw.text((180, 108), month_label(month), font=f(44, True), fill=WHITE)
     draw.text((180, 166), f"Group update · {datetime.now():%d %b %Y}", font=f(22), fill=(180, 195, 220))
 
-    # KPI tiles
     tiles = [
         ("TOTAL COLLECTED", f"BHD {data['members'][data['months']].sum().sum():,.2f}"),
         ("THIS MONTH", f"BHD {float(data['members'][month].sum()):,.2f}"),
@@ -472,11 +466,11 @@ def make_whatsapp_image(data, month, pending, active_total, due_amount, gold_pnl
         x = 48 + (i % 2) * 500
         cy = y + (i // 2) * 200
         draw.rounded_rectangle((x, cy, x + 460, cy + 170), radius=20,
-                                fill=NAVY_SOFT, outline=CHERRY_BRIGHT if i == 0 else None, width=3 if i == 0 else 0)
+                                fill=NAVY_SOFT, outline=CHERRY_BRIGHT if i == 0 else None,
+                                width=3 if i == 0 else 0)
         draw.text((x + 30, cy + 26), label, font=f(22, True), fill=(180, 195, 220))
         draw.text((x + 30, cy + 70), val, font=f(46, True), fill=WHITE)
 
-    # Pending list
     y = 700
     draw.text((48, y), f"PENDING · {month_label(month)}", font=f(30, True), fill=CHERRY_BRIGHT)
     y += 50
@@ -486,13 +480,13 @@ def make_whatsapp_image(data, month, pending, active_total, due_amount, gold_pnl
         months_str = " · ".join(m.split("-")[0] for m in d["Months"])
         draw.text((48, y), d["Name"], font=f(26, True), fill=WHITE)
         draw.text((48, y + 34), months_str, font=f(20), fill=(140, 160, 190))
-        draw.text((width - 48, y + 8), f"BHD {d['Amount due']:,.0f}", font=f(28, True), fill=(244, 63, 94), anchor="ra")
+        draw.text((width - 48, y + 8), f"BHD {d['Amount due']:,.0f}",
+                  font=f(28, True), fill=(244, 63, 94), anchor="ra")
         y += 80
 
     if not pending:
         draw.text((48, y), "Everyone is paid 🎉", font=f(28, True), fill=(52, 211, 153))
 
-    # Footer
     y = height - 180
     draw.line((48, y, width - 48, y), fill=(40, 60, 100), width=1)
     draw.text((48, y + 24), "IBAN", font=f(22, True), fill=(180, 195, 220))
@@ -505,22 +499,18 @@ def make_whatsapp_image(data, month, pending, active_total, due_amount, gold_pnl
 
 
 # ═══════════════════════════════════════════════════════════════
-# GOLD 5-YEAR TREND (synthetic fallback)
+# GOLD 5-YEAR TREND
 # ═══════════════════════════════════════════════════════════════
 @st.cache_data(ttl=CACHE_TTL, show_spinner=False)
 def fetch_gold_history(current_rate_22k: float) -> pd.DataFrame:
-    """Return 5 years of approximate gold price history (monthly).
-    Uses real long-term trend shape with current rate anchored at the end."""
     today = datetime.now()
-    # Realistic normalized shape over the last 5 years (22K BHD/g approx)
-    # Shape based on historical gold prices 2020-2025 (scaled to current)
     base_shape = [
-        30, 31, 32, 33, 35, 36, 38, 39, 40, 41, 42, 43,   # 2020-21
-        44, 45, 46, 47, 48, 50, 52, 54, 55, 56, 56, 55,   # 2021-22
-        54, 53, 52, 52, 53, 54, 55, 56, 57, 58, 59, 60,   # 2022-23
-        60, 59, 58, 57, 56, 55, 54, 53, 53, 54, 55, 56,   # 2023-24
-        57, 58, 60, 62, 64, 66, 68, 70, 72, 73, 72, 70,   # 2024-25
-        70, 71, 72, 73, 74, 75, 75, 76, 77, 78, 78, 79,   # 2025-26
+        30, 31, 32, 33, 35, 36, 38, 39, 40, 41, 42, 43,
+        44, 45, 46, 47, 48, 50, 52, 54, 55, 56, 56, 55,
+        54, 53, 52, 52, 53, 54, 55, 56, 57, 58, 59, 60,
+        60, 59, 58, 57, 56, 55, 54, 53, 53, 54, 55, 56,
+        57, 58, 60, 62, 64, 66, 68, 70, 72, 73, 72, 70,
+        70, 71, 72, 73, 74, 75, 75, 76, 77, 78, 78, 79,
     ]
     scale = current_rate_22k / base_shape[-1] if current_rate_22k else 1.0
     months = []
@@ -720,10 +710,6 @@ def inject_css():
     @keyframes pulse {
       0%,100% { box-shadow: 0 0 0 0 var(--success); }
       50% { box-shadow: 0 0 0 5px transparent; }
-    }
-    @keyframes pulseDot {
-      0%,100% { transform: scale(1); opacity: 1; }
-      50% { transform: scale(1.35); opacity: .6; }
     }
     @keyframes gradientShift {
       0%,100% { background-position: 0% 50%; }
@@ -953,7 +939,6 @@ def inject_css():
     .khair-badge.warn { background: var(--warn-soft); color: var(--warn); }
     .khair-badge.ok { background: var(--success-soft); color: var(--success); }
     .khair-amount { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); }
-    /* Status dots */
     .khair-dot {
       display: inline-block; width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
     }
@@ -973,13 +958,11 @@ def inject_css():
     }
     .khair-pl-badge.gain {
       background: linear-gradient(135deg, #059669 0%, #10B981 100%);
-      color: #fff;
-      animation: glowGreen 2.5s ease-in-out infinite;
+      color: #fff; animation: glowGreen 2.5s ease-in-out infinite;
     }
     .khair-pl-badge.loss {
       background: linear-gradient(135deg, #B91C1C 0%, #EF4444 100%);
-      color: #fff;
-      animation: glowRed 2.5s ease-in-out infinite;
+      color: #fff; animation: glowRed 2.5s ease-in-out infinite;
     }
     .khair-pl-badge .arrow {
       display: inline-block; animation: arrowBob 1.8s ease-in-out infinite;
@@ -1059,13 +1042,58 @@ def inject_css():
       transform: translateY(-2px); box-shadow: var(--shadow-md);
       border-color: color-mix(in srgb, var(--primary-bright) 35%, var(--border));
     }
-    .khair-month-tile .mt-month {
-      font-size: 15px; font-weight: 700; color: var(--ink);
-    }
+    .khair-month-tile .mt-month { font-size: 15px; font-weight: 700; color: var(--ink); }
     .khair-month-tile .mt-metrics {
       display: flex; gap: 16px; flex-wrap: wrap; font-size: 12.5px; color: var(--muted);
     }
     .khair-month-tile .mt-metrics strong { color: var(--ink); }
+
+    /* ═══ POPUP BACKDROP + MODAL ═══ */
+    [data-testid="stDialog"] {
+      z-index: 1000;
+    }
+    [data-testid="stDialog"]::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 8, 24, .78);
+      backdrop-filter: blur(10px) saturate(140%);
+      z-index: -1;
+      animation: fadeIn .3s var(--ease) both;
+    }
+    body.khair-dark [data-testid="stDialog"]::before {
+      background: rgba(0, 4, 14, .85);
+    }
+    [data-testid="stDialog"] > div {
+      background: var(--surface) !important;
+      border: 1px solid var(--border) !important;
+      border-radius: 22px !important;
+      box-shadow:
+        0 24px 80px rgba(0, 0, 0, .6),
+        0 0 0 1px rgba(255, 255, 255, .05) inset !important;
+      animation: popIn .38s var(--ease) both;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    [data-testid="stDialog"] button[kind="header"] {
+      color: var(--muted) !important;
+      transition: color .2s var(--ease);
+    }
+    [data-testid="stDialog"] button[kind="header"]:hover {
+      color: var(--primary-bright) !important;
+    }
+    [data-testid="stDialog"] ~ div,
+    [data-testid="stDialog"] ~ iframe {
+      z-index: 999 !important;
+    }
+    body:has([data-testid="stDialog"]) [data-testid="stAppViewContainer"] {
+      filter: brightness(.7) saturate(.85);
+      transition: filter .3s var(--ease);
+    }
+    body:has([data-testid="stDialog"]) [data-testid="stAppViewContainer"]::after {
+      opacity: 0;
+    }
+
     @media (max-width: 960px) {
       .khair-kpi-row { grid-template-columns: repeat(2, 1fr); }
       .khair-grid-2, .khair-grid-3 { grid-template-columns: 1fr; }
@@ -1228,7 +1256,7 @@ pending.sort(key=lambda d: (-d["Unpaid months"], d["Name"].lower()))
 
 
 # ═══════════════════════════════════════════════════════════════
-# MEMBER POPUP
+# POPUPS
 # ═══════════════════════════════════════════════════════════════
 @st.dialog("Member details", width="large")
 def show_member_popup(name):
@@ -1240,40 +1268,47 @@ def show_member_popup(name):
     total_paid = float(members.loc[members["Name"] == name, months].sum().sum())
 
     st.html(f"""
-    <div style="display:flex;align-items:center;gap:14px;margin-bottom:18px;
-                animation: popIn .35s var(--ease) both">
-      <span class="khair-dot {dot_cls}"></span>
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:22px;
+                animation: popIn .4s var(--ease) both">
+      <span class="khair-dot {dot_cls}" style="width:12px;height:12px"></span>
       <div style="font-size:26px;font-weight:800;letter-spacing:-.5px;color:var(--ink)">{name}</div>
-      <span style="font-size:12px;color:var(--muted);margin-left:auto">
+      <span style="font-size:12px;color:var(--muted);margin-left:auto;
+                   padding:4px 10px;border-radius:999px;
+                   background:var(--surface-2);border:1px solid var(--border)">
         {"Active" if is_active else "Inactive"} member
       </span>
     </div>
     """)
 
     st.html(f"""
-    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px">
-      <div class="khair-kpi" style="--i:0;padding:14px">
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px">
+      <div class="khair-kpi success" style="--i:0;padding:16px">
         <div class="head"><div class="label">Paid months</div><div class="ic">✓</div></div>
-        <div class="value" style="font-size:22px"><span>{paid_n}</span></div>
+        <div class="value" style="font-size:24px"><span>{paid_n}</span></div>
+        <div class="hint">out of {len(months_to_date)}</div>
       </div>
-      <div class="khair-kpi" style="--i:1;padding:14px">
+      <div class="khair-kpi danger" style="--i:1;padding:16px">
         <div class="head"><div class="label">Pending</div><div class="ic">!</div></div>
-        <div class="value" style="font-size:22px;color:var(--danger)"><span>{unpaid_n}</span></div>
+        <div class="value" style="font-size:24px"><span>{unpaid_n}</span></div>
+        <div class="hint">months behind</div>
       </div>
-      <div class="khair-kpi" style="--i:2;padding:14px">
+      <div class="khair-kpi primary" style="--i:2;padding:16px">
         <div class="head"><div class="label">Total paid</div><div class="ic">✦</div></div>
-        <div class="value" style="font-size:22px"><span class="cur">BHD</span><span>{total_paid:,.2f}</span></div>
+        <div class="value" style="font-size:24px"><span class="cur">BHD</span><span>{total_paid:,.2f}</span></div>
+        <div class="hint">all months</div>
       </div>
-      <div class="khair-kpi" style="--i:3;padding:14px">
+      <div class="khair-kpi warn" style="--i:3;padding:16px">
         <div class="head"><div class="label">Outstanding</div><div class="ic">◆</div></div>
-        <div class="value" style="font-size:22px;color:var(--danger)"><span class="cur">BHD</span><span>{unpaid_n * fee:,.2f}</span></div>
+        <div class="value" style="font-size:24px"><span class="cur">BHD</span><span>{unpaid_n * fee:,.2f}</span></div>
+        <div class="hint">{int(fee)} per month</div>
       </div>
     </div>
     """)
 
+    st.html('<div class="khair-section-heading">Month-by-month</div>')
     cells = "".join(
         f'<div class="khair-month-cell {"paid" if row[mm] > 0 else "pending"}" '
-        f'style="animation: fadeUp .4s var(--ease) both;animation-delay:{i * 40}ms">'
+        f'style="animation: fadeUp .45s var(--ease) both;animation-delay:{i * 55}ms">'
         f'<div class="m-name">{month_label(mm)}</div>'
         f'<div>{"✓ Paid" if row[mm] > 0 else "✕"}</div></div>'
         for i, mm in enumerate(months)
@@ -1281,9 +1316,6 @@ def show_member_popup(name):
     st.html(f'<div class="khair-month-grid">{cells}</div>')
 
 
-# ═══════════════════════════════════════════════════════════════
-# MONTH POPUP
-# ═══════════════════════════════════════════════════════════════
 @st.dialog("Month summary", width="large")
 def show_month_popup(month):
     mtd = months[: months.index(month) + 1]
@@ -1299,8 +1331,8 @@ def show_month_popup(month):
     month_pending.sort(key=lambda d: d["Name"].lower())
 
     st.html(f"""
-    <div style="display:flex;align-items:center;gap:14px;margin-bottom:18px;
-                animation: popIn .35s var(--ease) both">
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:22px;
+                animation: popIn .4s var(--ease) both">
       <div style="font-size:26px;font-weight:800;letter-spacing:-.5px;color:var(--ink)">
         {month_label(month)}
       </div>
@@ -1312,29 +1344,33 @@ def show_month_popup(month):
     """)
 
     st.html(f"""
-    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px">
-      <div class="khair-kpi primary" style="--i:0;padding:14px">
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px">
+      <div class="khair-kpi primary" style="--i:0;padding:16px">
         <div class="head"><div class="label">Collected</div><div class="ic">✦</div></div>
-        <div class="value" style="font-size:22px"><span class="cur">BHD</span><span>{collected:,.2f}</span></div>
+        <div class="value" style="font-size:24px"><span class="cur">BHD</span><span>{collected:,.2f}</span></div>
+        <div class="hint">{pct:.0f}% of target</div>
       </div>
-      <div class="khair-kpi success" style="--i:1;padding:14px">
+      <div class="khair-kpi success" style="--i:1;padding:16px">
         <div class="head"><div class="label">Paid</div><div class="ic">✓</div></div>
-        <div class="value" style="font-size:22px"><span>{paid_count}</span></div>
+        <div class="value" style="font-size:24px"><span>{paid_count}</span></div>
+        <div class="hint">of {total} members</div>
       </div>
-      <div class="khair-kpi danger" style="--i:2;padding:14px">
+      <div class="khair-kpi danger" style="--i:2;padding:16px">
         <div class="head"><div class="label">Pending</div><div class="ic">!</div></div>
-        <div class="value" style="font-size:22px"><span>{pending_count}</span></div>
+        <div class="value" style="font-size:24px"><span>{pending_count}</span></div>
+        <div class="hint">members yet to pay</div>
       </div>
-      <div class="khair-kpi warn" style="--i:3;padding:14px">
+      <div class="khair-kpi warn" style="--i:3;padding:16px">
         <div class="head"><div class="label">Target</div><div class="ic">◎</div></div>
-        <div class="value" style="font-size:22px"><span class="cur">BHD</span><span>{expected:,.0f}</span></div>
+        <div class="value" style="font-size:24px"><span class="cur">BHD</span><span>{expected:,.0f}</span></div>
+        <div class="hint">{total} × BHD {fee:.0f}</div>
       </div>
     </div>
     """)
 
     st.html('<div class="khair-section-heading">Progress</div>')
     st.html(f"""
-    <div class="khair-card" style="padding:16px">
+    <div class="khair-card" style="padding:18px;animation: fadeUp .45s var(--ease) both">
       <div class="khair-ring-wrap">
         <div class="khair-ring" style="--p:{round(pct)}%"><span>{round(pct)}%</span></div>
         <div class="khair-ring-info">
@@ -1352,7 +1388,7 @@ def show_month_popup(month):
             dot_cls = "active" if d["Status"] == "Active" else "inactive"
             st.html(f"""
             <div class="khair-list-row" style="--i:{i};grid-template-columns:1fr auto;">
-              <div class="name"><span class="khair-dot {dot_cls}" style="margin-right:6px"></span>{d['Name']}</div>
+              <div class="name"><span class="khair-dot {dot_cls}" style="margin-right:8px"></span>{d['Name']}</div>
               <span class="khair-amount" style="color:var(--danger)">BHD {fee:,.0f}</span>
             </div>
             """)
@@ -1360,9 +1396,6 @@ def show_month_popup(month):
         st.success(f"Everyone is paid in {month_label(month)} 🎉")
 
 
-# ═══════════════════════════════════════════════════════════════
-# HANDLE POPUPS
-# ═══════════════════════════════════════════════════════════════
 if st.session_state.selected_member:
     popup_name = st.session_state.selected_member
     st.session_state.selected_member = None
@@ -1374,6 +1407,7 @@ if st.session_state.selected_month_popup:
     st.session_state.selected_month_popup = None
     if popup_month in months:
         show_month_popup(popup_month)
+
 
 page = st.session_state.page
 
@@ -1586,7 +1620,7 @@ elif page == "members":
     )
 
 # ═══════════════════════════════════════════════════════════════
-# LEDGER — newest month first, clickable
+# LEDGER
 # ═══════════════════════════════════════════════════════════════
 elif page == "ledger":
     st.html(f"""
@@ -1643,7 +1677,7 @@ elif page == "ledger":
 
     st.html('<div class="khair-section-heading">Monthly Totals</div>')
     mv = data["monthly"].copy()
-    mv = mv.iloc[::-1].reset_index(drop=True)  # newest month first
+    mv = mv.iloc[::-1].reset_index(drop=True)
     for i, r in mv.iterrows():
         m_key = r["Month"]
         collected_m = float(r["Collected (BHD)"])
@@ -1670,7 +1704,7 @@ elif page == "ledger":
         """)
 
 # ═══════════════════════════════════════════════════════════════
-# GOLD — 5-year chart, per-member P/L
+# GOLD
 # ═══════════════════════════════════════════════════════════════
 elif page == "gold":
     st.html(f"""
@@ -1763,7 +1797,6 @@ elif page == "gold":
             </div>
             """)
 
-        # 5-year trend chart
         st.html('<div class="khair-section-heading">5-Year Gold Price Trend</div>')
         current_22k = gold["22K"] if gold else 0
         hist = fetch_gold_history(current_22k)
