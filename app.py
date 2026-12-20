@@ -1240,9 +1240,35 @@ def inject_css():
       opacity: 0;
     }
 
+    /* ═══ QUICK-VIEW SPECIFIC (Reminder) ═══ */
+    .khair-quick-tiles {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .khair-quick-head {
+      display: flex; align-items: center; gap: 12px;
+      margin-bottom: 14px;
+      animation: popIn .4s var(--ease) both;
+      flex-wrap: wrap;
+    }
+    .khair-quick-head .qh-name {
+      font-size: 20px; font-weight: 800; letter-spacing: -.5px;
+      color: var(--ink); min-width: 0;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .khair-quick-head .qh-status {
+      font-size: 11px; color: var(--muted);
+      padding: 3px 9px; border-radius: 999px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
     /* ═══ RESPONSIVE — TABLET ═══ */
     @media (max-width: 960px) {
       .khair-kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 16px 0 14px; }
+      .khair-quick-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
       .khair-grid-2, .khair-grid-3 { grid-template-columns: 1fr; }
       .khair-hero { padding: 10px 14px; gap: 8px; }
       .khair-nav { width: 100%; margin-left: 0; order: 3; overflow-x: auto; flex-wrap: nowrap; padding-bottom: 2px; }
@@ -1282,12 +1308,20 @@ def inject_css():
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 10px; margin: 14px 0 12px;
       }
+      .khair-quick-tiles {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
       .khair-kpi { padding: 12px 12px 10px; border-radius: 12px; }
       .khair-kpi .label { font-size: 9.5px; }
       .khair-kpi .ic { width: 22px; height: 22px; font-size: 11px; }
       .khair-kpi .value { font-size: 20px; letter-spacing: -.4px; }
       .khair-kpi .value .cur { font-size: 10px; }
       .khair-kpi .hint { font-size: 10.5px; margin-top: 4px; }
+
+      .khair-quick-head { gap: 8px; margin-bottom: 10px; }
+      .khair-quick-head .qh-name { font-size: 17px; max-width: 60vw; }
+      .khair-quick-head .qh-status { font-size: 10px; padding: 2px 7px; }
 
       .khair-card { padding: 14px; border-radius: 12px; }
       .khair-card h3 { font-size: 13.5px; }
@@ -1358,6 +1392,7 @@ def inject_css():
     /* ═══ RESPONSIVE — SMALL MOBILE ═══ */
     @media (max-width: 380px) {
       .khair-kpi-row { grid-template-columns: 1fr; gap: 8px; }
+      .khair-quick-tiles { grid-template-columns: 1fr; gap: 8px; }
       .khair-kpi .value { font-size: 22px; }
       .khair-brand { font-size: 14px; }
       .khair-nav a { padding: 5px 8px; font-size: 12px; }
@@ -1749,7 +1784,7 @@ if st.session_state.selected_month_popup:
 page = st.session_state.page
 
 # ═══════════════════════════════════════════════════════════════
-# DASHBOARD — single trend chart + compact progress + pending + gold
+# DASHBOARD
 # ═══════════════════════════════════════════════════════════════
 if page == "dashboard":
     render_ticker()
@@ -1797,7 +1832,6 @@ if page == "dashboard":
     </div>
     """)
 
-    # Single full-width collection trend chart
     st.html('<div class="khair-section-heading">Collection trend</div>')
     chart_df = data["monthly"].melt(
         id_vars=["Month"],
@@ -1827,7 +1861,6 @@ if page == "dashboard":
     )
     st.altair_chart(trend_chart, width="stretch", key="chart_trend")
 
-    # Pending + gold
     st.html('<div class="khair-grid-2">')
     with st.container():
         if pending:
@@ -1879,7 +1912,6 @@ if page == "dashboard":
         """)
     st.html('</div>')
 
-    # Responsive for 5-col KPI row
     st.html("""
     <style>
       @media (max-width: 1200px) {
@@ -2193,7 +2225,7 @@ elif page == "gold":
         st.caption("Approximate 5-year trend anchored to current live rate")
 
 # ═══════════════════════════════════════════════════════════════
-# REMINDERS — Personal tab now shows quick-view tiles + month grid
+# REMINDERS — Quick view with responsive tiles
 # ═══════════════════════════════════════════════════════════════
 elif page == "reminders":
     st.html(f"""
@@ -2240,22 +2272,19 @@ elif page == "reminders":
             is_active = row["Status"] == "Active"
             dot_cls = "active" if is_active else "inactive"
 
-            # ═══ Quick view tiles ═══
+            # ═══ Quick view — responsive tiles ═══
             st.html('<div class="khair-section-heading">Quick view</div>')
             st.html(f"""
-            <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;
-                        animation: popIn .4s var(--ease) both;flex-wrap:wrap">
+            <div class="khair-quick-head">
               <span class="khair-dot {dot_cls}" style="width:12px;height:12px"></span>
-              <div style="font-size:20px;font-weight:800;letter-spacing:-.5px;color:var(--ink)">{pick}</div>
-              <span style="font-size:11px;color:var(--muted);margin-left:auto;
-                           padding:3px 9px;border-radius:999px;
-                           background:var(--surface-2);border:1px solid var(--border)">
+              <div class="qh-name">{pick}</div>
+              <span class="qh-status">
                 {"Active" if is_active else "Inactive"}
               </span>
             </div>
             """)
             st.html(f"""
-            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px">
+            <div class="khair-quick-tiles">
               <div class="khair-kpi success" style="--i:0;padding:14px">
                 <div class="head"><div class="label">Paid months</div><div class="ic">✓</div></div>
                 <div class="value" style="font-size:22px"><span>{paid_n}</span></div>
@@ -2282,7 +2311,6 @@ elif page == "reminders":
             st.html('<div class="khair-section-heading">Month-by-month</div>')
             st.html(render_month_grid(row, months))
 
-            # ═══ Message compose ═══
             st.html('<div class="khair-section-heading">Reminder message</div>')
             default_msg = (
                 f"🌿 *Khair Group Fund | Contribution Reminder*\n\n"
