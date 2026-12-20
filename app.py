@@ -427,77 +427,144 @@ def make_pdf(title, subtitle, sections, kpis=None):
 
 
 # ═══════════════════════════════════════════════════════════════
-# WHATSAPP IMAGE
+# WHATSAPP IMAGE — BRIGHT THEME, HIGH QUALITY
 # ═══════════════════════════════════════════════════════════════
 def make_whatsapp_image(data, month, pending, active_total, due_amount, gold_pnl, iban):
-    width = 1080
-    height = 1600
-    img = Image.new("RGB", (width, height), NAVY_DARK)
+    """High-quality WhatsApp image — bright theme, tiles, emoji icons, sharp typography."""
+    W, H = 1080, 1620
+    SCALE = 2
+    img = Image.new("RGB", (W * SCALE, H * SCALE), "#F8FAFC")
     draw = ImageDraw.Draw(img)
+
+    BG = "#F8FAFC"
+    CARD_BG = "#FFFFFF"
+    INK = "#0F172A"
+    INK_2 = "#475569"
+    MUTED = "#94A3B8"
+    BORDER = "#E2E8F0"
+    PRIMARY = "#E11D48"
+    PRIMARY_SOFT = "#FFE4E6"
+    SUCCESS = "#059669"
+    SUCCESS_SOFT = "#D1FAE5"
+    DANGER = "#DC2626"
+    DANGER_SOFT = "#FEE2E2"
+    WARN = "#D97706"
+    WARN_SOFT = "#FEF3C7"
 
     def f(size, bold=False):
         paths = [
             "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if bold
             else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
             "C:/Windows/Fonts/arialbd.ttf" if bold else "C:/Windows/Fonts/arial.ttf",
+            "/System/Library/Fonts/Supplemental/Arial Bold.ttf" if bold
+            else "/System/Library/Fonts/Supplemental/Arial.ttf",
         ]
         for p in paths:
             try:
-                return ImageFont.truetype(p, size=size)
+                return ImageFont.truetype(p, size=size * SCALE)
             except Exception:
                 continue
         return ImageFont.load_default()
 
-    draw.rectangle((0, 0, width, 220), fill=NAVY_SURFACE)
-    draw.rectangle((0, 220, width, 228), fill=CHERRY_BRIGHT)
+    def S(v):
+        return v * SCALE
 
-    draw.rounded_rectangle((48, 48, 148, 148), radius=22, fill=CHERRY_BRIGHT)
-    draw.text((98, 98), "خ", font=f(64, True), fill=WHITE, anchor="mm")
+    def rounded_box(xy, radius, fill=None, outline=None, width=0):
+        draw.rounded_rectangle(
+            [S(xy[0]), S(xy[1]), S(xy[2]), S(xy[3])],
+            radius=S(radius), fill=fill, outline=outline,
+            width=S(width) if width else 0,
+        )
 
-    draw.text((180, 56), "KHAIR GROUP FUND", font=f(38, True), fill=WHITE)
-    draw.text((180, 108), month_label(month), font=f(44, True), fill=WHITE)
-    draw.text((180, 166), f"Group update · {datetime.now():%d %b %Y}", font=f(22), fill=(180, 195, 220))
+    def text(x, y, s, font, fill, anchor="la"):
+        draw.text((S(x), S(y)), s, font=font, fill=fill, anchor=anchor)
+
+    draw.rectangle([0, 0, S(W), S(180)], fill=PRIMARY)
+    draw.rectangle([0, S(160), S(W), S(180)], fill="#BE123C")
+
+    rounded_box((36, 36, 156, 156), 24, fill="#FFFFFF")
+    text(96, 96, "خ", f(72, True), PRIMARY, anchor="mm")
+
+    text(190, 48, "KHAIR GROUP FUND", f(42, True), "#FFFFFF")
+    text(190, 100, month_label(month), f(46, True), "#FFFFFF")
+    text(190, 152, f"📅  {datetime.now():%d %b %Y}", f(22), "#FFE4E6")
 
     tiles = [
-        ("TOTAL COLLECTED", f"BHD {data['members'][data['months']].sum().sum():,.2f}"),
-        ("THIS MONTH", f"BHD {float(data['members'][month].sum()):,.2f}"),
-        ("OUTSTANDING", f"BHD {due_amount:,.2f}"),
-        ("GOLD P/L", f"{'+' if gold_pnl >= 0 else '-'}BHD {abs(gold_pnl):,.2f}"),
+        ("💰", "TOTAL COLLECTED", f"BHD {data['members'][data['months']].sum().sum():,.2f}",
+         PRIMARY, PRIMARY_SOFT, INK),
+        ("📅", "THIS MONTH", f"BHD {float(data['members'][month].sum()):,.2f}",
+         SUCCESS, SUCCESS_SOFT, SUCCESS),
+        ("⏳", "OUTSTANDING", f"BHD {due_amount:,.2f}",
+         DANGER, DANGER_SOFT, DANGER),
+        ("◆", "GOLD P/L", f"{'+' if gold_pnl >= 0 else '−'}BHD {abs(gold_pnl):,.2f}",
+         WARN if gold_pnl < 0 else SUCCESS,
+         WARN_SOFT if gold_pnl < 0 else SUCCESS_SOFT,
+         WARN if gold_pnl < 0 else SUCCESS),
     ]
-    y = 280
-    for i, (label, val) in enumerate(tiles):
-        x = 48 + (i % 2) * 500
-        cy = y + (i // 2) * 200
-        draw.rounded_rectangle((x, cy, x + 460, cy + 170), radius=20,
-                                fill=NAVY_SOFT, outline=CHERRY_BRIGHT if i == 0 else None,
-                                width=3 if i == 0 else 0)
-        draw.text((x + 30, cy + 26), label, font=f(22, True), fill=(180, 195, 220))
-        draw.text((x + 30, cy + 70), val, font=f(46, True), fill=WHITE)
 
-    y = 700
-    draw.text((48, y), f"PENDING · {month_label(month)}", font=f(30, True), fill=CHERRY_BRIGHT)
-    y += 50
-    draw.line((48, y, width - 48, y), fill=CHERRY_BRIGHT, width=2)
-    y += 20
-    for d in pending[:8]:
-        months_str = " · ".join(m.split("-")[0] for m in d["Months"])
-        draw.text((48, y), d["Name"], font=f(26, True), fill=WHITE)
-        draw.text((48, y + 34), months_str, font=f(20), fill=(140, 160, 190))
-        draw.text((width - 48, y + 8), f"BHD {d['Amount due']:,.0f}",
-                  font=f(28, True), fill=(244, 63, 94), anchor="ra")
-        y += 80
+    tile_w = 504
+    tile_h = 210
+    gap = 24
+    y0 = 210
+    for i, (emoji, label, value, accent, accent_soft, val_color) in enumerate(tiles):
+        col = i % 2
+        row = i // 2
+        x = 36 + col * (tile_w + gap)
+        y = y0 + row * (tile_h + gap)
+        rounded_box((x, y, x + tile_w, y + tile_h), 24, fill=CARD_BG, outline=BORDER, width=2)
+        rounded_box((x + 14, y + 22, x + 22, y + tile_h - 22), 4, fill=accent)
+        rounded_box((x + 40, y + 24, x + 96, y + 80), 14, fill=accent_soft)
+        text(x + 68, y + 52, emoji, f(34, True), accent, anchor="mm")
+        text(x + 110, y + 40, label, f(18, True), INK_2)
+        text(x + 40, y + 108, value, f(44, True), val_color)
+        if i == 0:
+            text(x + 40, y + 172, f"{active_total} active members", f(18), MUTED)
+        elif i == 1:
+            text(x + 40, y + 172, f"{int((data['members'][month] > 0).sum())} members paid", f(18), MUTED)
+        elif i == 2:
+            text(x + 40, y + 172,
+                 f"{active_total - int((data['members'][month] > 0).sum())} members pending", f(18), MUTED)
+        elif i == 3:
+            text(x + 40, y + 172, f"{len(data['members'])} members · equal share", f(18), MUTED)
 
-    if not pending:
-        draw.text((48, y), "Everyone is paid 🎉", font=f(28, True), fill=(52, 211, 153))
+    y = y0 + 2 * (tile_h + gap) + 10
+    rounded_box((36, y, 46, y + 40), 4, fill=PRIMARY)
+    text(64, y + 4, "PENDING MEMBERS", f(24, True), PRIMARY)
+    text(W - 36, y + 8, f"{len(pending)} members", f(18, True), INK_2, anchor="ra")
+    y += 56
 
-    y = height - 180
-    draw.line((48, y, width - 48, y), fill=(40, 60, 100), width=1)
-    draw.text((48, y + 24), "IBAN", font=f(22, True), fill=(180, 195, 220))
-    draw.text((48, y + 62), iban or "Not listed", font=f(34, True), fill=WHITE)
-    draw.text((width - 48, y + 100), "Khair Group Fund", font=f(20), fill=(140, 160, 190), anchor="ra")
+    if pending:
+        max_rows = min(8, len(pending))
+        for i, d in enumerate(pending[:max_rows]):
+            row_h = 96
+            rounded_box((36, y, W - 36, y + row_h - 8), 18, fill=CARD_BG, outline=BORDER, width=2)
+            rounded_box((52, y + 14, 108, y + 70), 14, fill=PRIMARY_SOFT)
+            text(80, y + 42, str(i + 1), f(30, True), PRIMARY, anchor="mm")
+            text(128, y + 20, d["Name"], f(28, True), INK)
+            months_str = " · ".join(m.split("-")[0] for m in d["Months"])
+            text(128, y + 54, f"📆  {months_str}", f(18), INK_2)
+            badge_w = 170
+            rounded_box((W - 36 - badge_w - 20, y + 22, W - 36 - 20, y + 62),
+                        12, fill=DANGER_SOFT)
+            text(W - 36 - badge_w - 20 + badge_w / 2, y + 42,
+                 f"BHD {d['Amount due']:,.0f}", f(24, True), DANGER, anchor="mm")
+            y += row_h
+    else:
+        rounded_box((36, y, W - 36, y + 90), 18, fill=SUCCESS_SOFT, outline=SUCCESS, width=2)
+        text(W / 2, y + 45, "🎉  Everyone is paid this month!", f(28, True), SUCCESS, anchor="mm")
+        y += 110
 
+    footer_y = H - 200
+    rounded_box((36, footer_y, W - 36, footer_y + 170), 22, fill=CARD_BG, outline=BORDER, width=2)
+    text(64, footer_y + 26, "💳  SHARED IBAN", f(18, True), INK_2)
+    text(64, footer_y + 62, iban or "Not listed", f(30, True), INK)
+    text(64, footer_y + 122, "Khair Group Fund · Confidential", f(18), MUTED)
+    text(W - 64, footer_y + 122,
+         f"Generated {datetime.now():%d %b %Y, %H:%M}", f(16), MUTED, anchor="ra")
+
+    final = img.resize((W, H), Image.LANCZOS)
     buf = io.BytesIO()
-    img.save(buf, format="PNG", optimize=True)
+    final.save(buf, format="PNG", optimize=True)
     return buf.getvalue()
 
 
@@ -974,7 +1041,7 @@ def inject_css():
     .khair-gold-hero {
       background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
       padding: 22px; box-shadow: var(--shadow-md); margin-bottom: 16px;
-      display: grid; grid-template-columns: 1.4fr 1fr; gap: 20px;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 20px;
       align-items: center;
       animation: fadeUp .55s var(--ease) both;
       position: relative; overflow: hidden;
@@ -1023,16 +1090,23 @@ def inject_css():
     .khair-month-cell.pending { background: var(--danger-soft); border-color: rgba(248,113,113,.3); color: var(--danger); }
     .khair-report-tile {
       background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
-      padding: 20px; box-shadow: var(--shadow-sm); display: flex; flex-direction: column; gap: 10px;
+      padding: 14px 16px; box-shadow: var(--shadow-sm);
       transition: all .3s var(--ease); color: var(--ink); position: relative; overflow: hidden;
       animation: fadeUp .5s var(--ease) both;
       animation-delay: calc(var(--i, 0) * 60ms);
+      display: flex; align-items: center; gap: 12px;
     }
-    .khair-report-tile:hover { transform: translateY(-3px); box-shadow: var(--shadow-lg); border-color: color-mix(in srgb, var(--primary-bright) 35%, var(--border)); }
-    .khair-report-tile .icon { font-size: 24px; transition: transform .3s var(--ease); }
-    .khair-report-tile:hover .icon { transform: scale(1.15) rotate(-6deg); }
-    .khair-report-tile .t-title { font-size: 15px; font-weight: 650; color: var(--ink); }
-    .khair-report-tile .t-desc { font-size: 12.5px; color: var(--muted); flex: 1; }
+    .khair-report-tile:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); border-color: color-mix(in srgb, var(--primary-bright) 35%, var(--border)); }
+    .khair-report-tile .icon {
+      font-size: 22px; transition: transform .3s var(--ease); flex-shrink: 0;
+      width: 36px; height: 36px; border-radius: 10px;
+      display: grid; place-items: center; background: var(--surface-2);
+    }
+    .khair-report-tile:hover .icon { transform: scale(1.1) rotate(-6deg); }
+    .khair-report-tile .t-body { flex: 1; min-width: 0; }
+    .khair-report-tile .t-title { font-size: 14px; font-weight: 650; color: var(--ink); }
+    .khair-report-tile .t-desc { font-size: 11.5px; color: var(--muted); margin-top: 1px;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .khair-month-tile {
       background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
       padding: 16px; cursor: pointer;
@@ -1051,7 +1125,6 @@ def inject_css():
     }
     .khair-month-tile .mt-metrics strong { color: var(--ink); }
 
-    /* ═══ POPUP BACKDROP + MODAL ═══ */
     [data-testid="stDialog"] { z-index: 1000; }
     [data-testid="stDialog"]::before {
       content: ""; position: fixed; inset: 0;
@@ -1116,12 +1189,22 @@ def inject_css():
 
 
 # ═══════════════════════════════════════════════════════════════
-# SESSION STATE
+# SESSION STATE — THEME DETECTION FIX
 # ═══════════════════════════════════════════════════════════════
 if "page" not in st.session_state:
     st.session_state.page = "dashboard"
 if "theme" not in st.session_state:
-    st.session_state.theme = "light"
+    # First load: detect OS theme (default to light if unknown)
+    detected = "light"
+    try:
+        ctx = st.context.theme
+        if ctx and getattr(ctx, "type", None) == "dark":
+            detected = "dark"
+    except Exception:
+        pass
+    st.session_state.theme = detected
+if "theme_initialized" not in st.session_state:
+    st.session_state.theme_initialized = True
 if "selected_member" not in st.session_state:
     st.session_state.selected_member = None
 if "selected_month_popup" not in st.session_state:
@@ -1130,26 +1213,47 @@ if "selected_month_popup" not in st.session_state:
 qp = st.query_params
 if "page" in qp and qp["page"] in {"dashboard", "members", "ledger", "gold", "reminders", "reports"}:
     st.session_state.page = qp["page"]
+
+# Theme toggle: reliable — flips state and re-runs
 if "toggle_theme" in qp:
     st.session_state.theme = "dark" if st.session_state.theme == "light" else "light"
+    # Keep the page the user was on
+    current_page = qp.get("page", st.session_state.page)
     st.query_params.clear()
-    st.query_params["page"] = st.session_state.page
+    st.query_params["page"] = current_page
     st.rerun()
+
 if "view_member" in qp:
     st.session_state.selected_member = qp["view_member"]
+    current_page = qp.get("page", st.session_state.page)
     st.query_params.clear()
-    st.query_params["page"] = st.session_state.page
+    st.query_params["page"] = current_page
     st.rerun()
+
 if "view_month" in qp:
     st.session_state.selected_month_popup = qp["view_month"]
+    current_page = qp.get("page", st.session_state.page)
     st.query_params.clear()
-    st.query_params["page"] = st.session_state.page
+    st.query_params["page"] = current_page
     st.rerun()
 
 inject_css()
-if st.session_state.theme == "dark":
-    st.html('<script>document.body.classList.add("khair-dark");</script>')
 
+# Apply theme class — this must run AFTER inject_css
+is_dark = st.session_state.theme == "dark"
+st.html(f"""
+<script>
+  if ({str(is_dark).lower()}) {{
+    document.body.classList.add("khair-dark");
+  }} else {{
+    document.body.classList.remove("khair-dark");
+  }}
+</script>
+""")
+if is_dark:
+    st.html('<style>body, html, .stApp, [data-testid="stAppViewContainer"] { background:#060D1F !important; color:#E4ECF7 !important; }</style>')
+
+# Load data
 if "sheet_data" not in st.session_state:
     try:
         st.session_state.sheet_data = fetch_sheet()
@@ -1237,7 +1341,17 @@ gold_pnl = sum(p["P/L"] for p in positions)
 gold_cost = sum(p["Cost"] for p in positions)
 gold_value = sum(p["Value"] for p in positions)
 gold_pct = gold_pnl / gold_cost * 100 if gold_cost else 0
-gold_per_member = gold_pnl / total if total else 0
+
+# Extra gold metrics
+gold_weight_total = sum(p["Weight"] for p in positions) if positions else 0
+# Weighted avg live vs avg purchase spread
+if positions:
+    total_weight = sum(p["Weight"] for p in positions)
+    avg_live = sum(p["Rate"] * p["Weight"] for p in positions) / total_weight if total_weight else 0
+    avg_buy = sum(p["Purchase rate"] * p["Weight"] for p in positions) / total_weight if total_weight else 0
+    spread = avg_live - avg_buy
+else:
+    avg_live = avg_buy = spread = 0
 
 pending = []
 for idx, row in members.iterrows():
@@ -1452,8 +1566,8 @@ if page == "dashboard":
             value_vars=["Collected (BHD)", "Expected (BHD)"],
             var_name="Series", value_name="BHD",
         )
-        axis_color = "#7B92B5" if st.session_state.theme == "dark" else "#5A6480"
-        grid_color = "rgba(100,140,220,.08)" if st.session_state.theme == "dark" else "rgba(15,20,25,.06)"
+        axis_color = "#7B92B5" if is_dark else "#5A6480"
+        grid_color = "rgba(100,140,220,.08)" if is_dark else "rgba(15,20,25,.06)"
         chart = (
             alt.Chart(chart_df)
             .mark_line(point=alt.OverlayMarkDef(size=55, filled=True), strokeWidth=2.5)
@@ -1701,7 +1815,7 @@ elif page == "ledger":
         """)
 
 # ═══════════════════════════════════════════════════════════════
-# GOLD
+# GOLD — half-width hero + 2 extra tiles
 # ═══════════════════════════════════════════════════════════════
 elif page == "gold":
     st.html(f"""
@@ -1724,20 +1838,33 @@ elif page == "gold":
         badge_cls = "gain" if is_gain else "loss"
         arrow = "▲" if is_gain else "▼"
 
+        # Top row: half P/L + half two new tiles
         st.html(f"""
-        <div class="khair-gold-hero {hero_cls}">
-          <div>
-            <div class="gh-label">Total P/L</div>
-            <div class="gh-value">{"+BHD" if is_gain else "-BHD"} {abs(total_pnl):,.2f}</div>
-            <div class="gh-sub">{total_pct:+.2f}% vs purchase cost</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px">
+          <div class="khair-gold-hero {hero_cls}" style="margin-bottom:0;grid-template-columns:1fr;padding:20px">
+            <div>
+              <div class="gh-label">Total P/L</div>
+              <div class="gh-value" style="font-size:28px">{"+BHD" if is_gain else "-BHD"} {abs(total_pnl):,.2f}</div>
+              <div class="gh-sub">{total_pct:+.2f}% vs purchase cost</div>
+            </div>
+            <div class="gh-right" style="margin-top:14px;align-items:flex-start">
+              <span class="khair-pl-badge {badge_cls}">
+                <span class="arrow">{arrow}</span>
+                {"PROFIT" if is_gain else "LOSS"}
+              </span>
+            </div>
           </div>
-          <div class="gh-right">
-            <span class="khair-pl-badge {badge_cls}">
-              <span class="arrow">{arrow}</span>
-              {"PROFIT" if is_gain else "LOSS"}
-            </span>
-            <div class="gh-label" style="margin-top:8px">Current value</div>
-            <div class="gh-value" style="font-size:22px">BHD {total_val:,.2f}</div>
+          <div style="display:grid;grid-template-columns:1fr;gap:10px">
+            <div class="khair-kpi" style="padding:16px">
+              <div class="head"><div class="label">Total gold weight</div><div class="ic">⚖</div></div>
+              <div class="value" style="font-size:22px"><span>{gold_weight_total:g}</span><span class="cur">grams</span></div>
+              <div class="hint">Across {len(positions)} holdings</div>
+            </div>
+            <div class="khair-kpi {'success' if spread >= 0 else 'danger'}" style="padding:16px">
+              <div class="head"><div class="label">Live vs buy spread</div><div class="ic">⇅</div></div>
+              <div class="value" style="font-size:22px"><span>{"+" if spread >= 0 else "−"}BHD {abs(spread):,.2f}</span></div>
+              <div class="hint">Per gram · weighted avg</div>
+            </div>
           </div>
         </div>
         """)
@@ -1797,8 +1924,8 @@ elif page == "gold":
         st.html('<div class="khair-section-heading">5-Year Gold Price Trend</div>')
         current_22k = gold["22K"] if gold else 0
         hist = fetch_gold_history(current_22k)
-        axis_color = "#7B92B5" if st.session_state.theme == "dark" else "#5A6480"
-        grid_color = "rgba(100,140,220,.08)" if st.session_state.theme == "dark" else "rgba(15,20,25,.06)"
+        axis_color = "#7B92B5" if is_dark else "#5A6480"
+        grid_color = "rgba(100,140,220,.08)" if is_dark else "rgba(15,20,25,.06)"
         hist_chart = (
             alt.Chart(hist)
             .mark_area(
@@ -1949,7 +2076,7 @@ elif page == "reminders":
         st.html("""
         <div class="khair-card" style="margin-bottom:14px">
           <h3>WhatsApp image card</h3>
-          <div class="sub">A branded PNG with all the details — download and share in WhatsApp</div>
+          <div class="sub">A bright, branded PNG with all the details — download and share in WhatsApp</div>
         </div>
         """)
         img_bytes = make_whatsapp_image(
@@ -2129,145 +2256,197 @@ elif page == "reports":
     </section>
     """)
 
-    sub_label = f"{month_label(report_month)} · {report_status}"
-    rep_cols = ["Name", "Status", "Registration fee", "Paid months", "Unpaid months", "Contributed", "Outstanding", "This month"]
-    rep_rows = clean_rows(rep[rep_cols])
+    tab_members, tab_pending, tab_pdf = st.tabs(["👥  Members Preview", "⏳  Pending Members", "📄  PDF Reports"])
 
-    reports = [
-        {
-            "icon": "👥", "title": "Filtered Member Report",
-            "desc": f"Members matching current filters ({sub_label}).",
-            "file": f"khair-members-{report_month.lower()}.pdf",
-            "pdf": lambda: make_pdf("Filtered Member Report", sub_label,
-                [("Members", rep_cols, rep_rows or [["No rows"] * len(rep_cols)])],
-                kpis=[("Shown", str(f_total), CHERRY_BRIGHT),
-                      ("Contributed", f"{f_collected:,.0f}", GREEN),
-                      ("Outstanding", f"{float(rep['Outstanding'].sum()):,.0f}", RED),
-                      ("Pending", str(f_due), AMBER)]),
-        },
-        {
-            "icon": "📅", "title": "Monthly Collections",
-            "desc": "Monthly totals vs target across all months.",
-            "file": "khair-monthly-collections.pdf",
-            "pdf": lambda: make_pdf("Monthly Collections", month_label(report_month),
-                [("Monthly totals", ["Month", "Collected (BHD)", "Paid", "Expected (BHD)"], monthly_rows)]),
-        },
-        {
-            "icon": "💰", "title": "Fund Ledger",
-            "desc": "Balance, collection, outstanding, expenses, gold, kuri.",
-            "file": "khair-ledger.pdf",
-            "pdf": lambda: make_pdf("Fund Ledger", month_label(report_month),
-                [("Ledger", ["Item", "Amount (BHD)"], ledger_rows)]),
-        },
-        {
-            "icon": "◆", "title": "Gold Portfolio",
-            "desc": "Holdings, live rate, purchase cost, value, P/L.",
-            "file": "khair-gold.pdf",
-            "pdf": lambda: make_pdf("Gold Portfolio",
-                f"{month_label(report_month)} · {gold['rate_date'] if gold else 'unavailable'}",
-                [("Gold", ["Holding", "Weight (g)", "Live/g", "Buy/g", "Cost", "Value", "P/L"],
-                  gold_rows or [["No gold data", "—", "—", "—", "—", "—", "—"]])]),
-        },
-        {
-            "icon": "⏳", "title": "Pending Members",
-            "desc": "Members with pending months up to selected month.",
-            "file": f"khair-pending-{report_month.lower()}.pdf",
-            "pdf": lambda: make_pdf("Pending Members", sub_label,
-                [("Pending", ["Member", "Months", "Pending month names", "Amount due"],
-                  pending_filtered or [["None", "0", "—", "0.00"]])]),
-        },
-        {
-            "icon": "📊", "title": "Complete Summary",
-            "desc": "All-in-one: KPIs, monthly totals, ledger, pending, gold.",
-            "file": f"khair-summary-{report_month.lower()}.pdf",
-            "pdf": lambda: make_pdf("Complete Summary", month_label(report_month), [
-                ("KPIs", ["Metric", "Value"], [
-                    ["Members shown", str(f_total)],
-                    ["Total collected", f"{total_collected:,.2f}"],
-                    [f"{month_label(report_month)} collected", f"{month_collected:,.2f}"],
-                    ["Current outstanding", f"{due_amount:,.2f}"],
-                    ["Gold P/L", f"{gold_pnl:+,.2f}"],
-                ]),
-                ("Monthly totals", ["Month", "Collected (BHD)", "Paid", "Expected (BHD)"], monthly_rows),
-                ("Fund ledger", ["Item", "Amount (BHD)"], ledger_rows),
-                ("Pending", ["Member", "Months", "Pending months", "Amount due"],
-                  pending_filtered or [["None", "0", "—", "0.00"]]),
-                ("Gold", ["Holding", "Weight (g)", "Live/g", "Buy/g", "Cost", "Value", "P/L"],
-                  gold_rows or [["No gold data", "—", "—", "—", "—", "—", "—"]]),
-            ],
-            kpis=[("Collected", f"{total_collected:,.0f}", CHERRY_BRIGHT),
-                  ("Outstanding", f"{due_amount:,.0f}", RED),
-                  ("Active", str(active_total), GREEN),
-                  ("Gold P/L", f"{gold_pnl:+,.0f}", AMBER)]),
-        },
-        {
-            "icon": "💬", "title": "Group Update Card",
-            "desc": "WhatsApp-ready summary as a PDF card.",
-            "file": f"khair-group-update-{report_month.lower()}.pdf",
-            "pdf": lambda: make_pdf("Group Update", month_label(report_month),
-                [("Summary", ["Line", ""], [
-                    ["Fund", "Khair Group Fund"],
-                    ["Month", month_label(report_month)],
-                    ["Total collected", f"BHD {total_collected:,.2f}"],
-                    ["This month", f"BHD {month_collected:,.2f} ({paid}/{active_total} active)"],
-                    ["Outstanding", f"{due_count} members · BHD {due_amount:,.2f}"],
-                    ["Gold P/L", f"{gold_pnl:+,.2f}"],
-                    ["IBAN", data.get("iban_no", "") or "Not listed"],
-                ])]),
-        },
-        {
-            "icon": "📈", "title": "Trend & Comparison",
-            "desc": "Monthly collected vs expected target.",
-            "file": "khair-trends.pdf",
-            "pdf": lambda: make_pdf("Trend & Comparison", month_label(report_month),
-                [("Trend", ["Month", "Collected", "Paid", "Expected"], monthly_rows)]),
-        },
-    ]
+    with tab_members:
+        st.html('<div class="khair-section-heading">Preview</div>')
+        if rep.empty:
+            st.info("No members match the current filters.")
+        else:
+            for i, (_, r) in enumerate(rep.iterrows()):
+                dot_cls = "active" if r["Status"] == "Active" else "inactive"
+                this_cls = "paid" if r["This month"] == "Paid" else "pending"
+                st.html(f"""
+                <a class="khair-list-row" href="?page=reports&view_member={quote(r['Name'])}"
+                   style="--i:{i};text-decoration:none;grid-template-columns:1fr auto auto auto auto;">
+                  <div class="name"><span class="khair-dot {dot_cls}" style="margin-right:8px"></span>{r['Name']}</div>
+                  <span class="khair-amount">BHD {r['Contributed']:,.0f}</span>
+                  <span class="khair-badge {'warn' if r['Unpaid months'] > 0 else 'ok'}">{int(r['Unpaid months'])} pending</span>
+                  <span class="khair-badge {this_cls}">{r['This month']}</span>
+                  <span class="khair-amount" style="color:var(--danger)">BHD {r['Outstanding']:,.0f}</span>
+                </a>
+                """)
 
-    st.html('<div class="khair-grid-3">')
-    for i, r in enumerate(reports):
-        with st.container():
+    with tab_pending:
+        st.html('<div class="khair-section-heading">Pending Members</div>')
+        if not pending_filtered:
+            st.success(f"Everyone is paid through {month_label(report_month)} 🎉")
+        else:
             st.html(f"""
-            <div class="khair-report-tile" style="--i:{i}">
-              <div class="icon">{r['icon']}</div>
-              <div class="t-title">{r['title']}</div>
-              <div class="t-desc">{r['desc']}</div>
+            <div style="margin-bottom:14px;font-size:13px;color:var(--muted)">
+              {len(pending_filtered)} members with pending months through {month_label(report_month)}
             </div>
             """)
+            for i, (name, months_n, months_str, due_str) in enumerate(pending_filtered):
+                st_name = members.loc[members["Name"] == name, "Status"]
+                st_val = st_name.iloc[0] if not st_name.empty else "Active"
+                dot_cls = "active" if st_val == "Active" else "inactive"
+                badge_cls = "danger" if int(months_n) >= 3 else "warn"
+                st.html(f"""
+                <a class="khair-list-row" href="?page=reports&view_member={quote(name)}"
+                   style="--i:{i};text-decoration:none;grid-template-columns:1fr auto auto;">
+                  <div>
+                    <div class="name"><span class="khair-dot {dot_cls}" style="margin-right:8px"></span>{name}</div>
+                    <div class="months">{months_str}</div>
+                  </div>
+                  <span class="khair-badge {badge_cls}">{months_n} months</span>
+                  <span class="khair-amount" style="color:var(--danger)">BHD {due_str}</span>
+                </a>
+                """)
+
+    with tab_pdf:
+        st.html('<div class="khair-section-heading">PDF Reports</div>')
+        sub_label = f"{month_label(report_month)} · {report_status}"
+        rep_cols = ["Name", "Status", "Registration fee", "Paid months", "Unpaid months", "Contributed", "Outstanding", "This month"]
+        rep_rows = clean_rows(rep[rep_cols])
+
+        reports = [
+            {
+                "icon": "👥", "title": "Filtered Member Report",
+                "desc": "Members matching current filters.",
+                "file": f"khair-members-{report_month.lower()}.pdf",
+                "pdf": lambda: make_pdf("Filtered Member Report", sub_label,
+                    [("Members", rep_cols, rep_rows or [["No rows"] * len(rep_cols)])],
+                    kpis=[("Shown", str(f_total), CHERRY_BRIGHT),
+                          ("Contributed", f"{f_collected:,.0f}", GREEN),
+                          ("Outstanding", f"{float(rep['Outstanding'].sum()):,.0f}", RED),
+                          ("Pending", str(f_due), AMBER)]),
+            },
+            {
+                "icon": "📅", "title": "Monthly Collections",
+                "desc": "Monthly totals vs target.",
+                "file": "khair-monthly-collections.pdf",
+                "pdf": lambda: make_pdf("Monthly Collections", month_label(report_month),
+                    [("Monthly totals", ["Month", "Collected (BHD)", "Paid", "Expected (BHD)"], monthly_rows)]),
+            },
+            {
+                "icon": "💰", "title": "Fund Ledger",
+                "desc": "Balance, collection, expenses.",
+                "file": "khair-ledger.pdf",
+                "pdf": lambda: make_pdf("Fund Ledger", month_label(report_month),
+                    [("Ledger", ["Item", "Amount (BHD)"], ledger_rows)]),
+            },
+            {
+                "icon": "◆", "title": "Gold Portfolio",
+                "desc": "Holdings, live rate, P/L.",
+                "file": "khair-gold.pdf",
+                "pdf": lambda: make_pdf("Gold Portfolio",
+                    f"{month_label(report_month)} · {gold['rate_date'] if gold else 'unavailable'}",
+                    [("Gold", ["Holding", "Weight (g)", "Live/g", "Buy/g", "Cost", "Value", "P/L"],
+                      gold_rows or [["No gold data", "—", "—", "—", "—", "—", "—"]])]),
+            },
+            {
+                "icon": "⏳", "title": "Pending Members",
+                "desc": "Pending months per member.",
+                "file": f"khair-pending-{report_month.lower()}.pdf",
+                "pdf": lambda: make_pdf("Pending Members", sub_label,
+                    [("Pending", ["Member", "Months", "Pending month names", "Amount due"],
+                      pending_filtered or [["None", "0", "—", "0.00"]])]),
+            },
+            {
+                "icon": "📊", "title": "Complete Summary",
+                "desc": "All-in-one report.",
+                "file": f"khair-summary-{report_month.lower()}.pdf",
+                "pdf": lambda: make_pdf("Complete Summary", month_label(report_month), [
+                    ("KPIs", ["Metric", "Value"], [
+                        ["Members shown", str(f_total)],
+                        ["Total collected", f"{total_collected:,.2f}"],
+                        [f"{month_label(report_month)} collected", f"{month_collected:,.2f}"],
+                        ["Current outstanding", f"{due_amount:,.2f}"],
+                        ["Gold P/L", f"{gold_pnl:+,.2f}"],
+                    ]),
+                    ("Monthly totals", ["Month", "Collected (BHD)", "Paid", "Expected (BHD)"], monthly_rows),
+                    ("Fund ledger", ["Item", "Amount (BHD)"], ledger_rows),
+                    ("Pending", ["Member", "Months", "Pending months", "Amount due"],
+                      pending_filtered or [["None", "0", "—", "0.00"]]),
+                    ("Gold", ["Holding", "Weight (g)", "Live/g", "Buy/g", "Cost", "Value", "P/L"],
+                      gold_rows or [["No gold data", "—", "—", "—", "—", "—", "—"]]),
+                ],
+                kpis=[("Collected", f"{total_collected:,.0f}", CHERRY_BRIGHT),
+                      ("Outstanding", f"{due_amount:,.0f}", RED),
+                      ("Active", str(active_total), GREEN),
+                      ("Gold P/L", f"{gold_pnl:+,.0f}", AMBER)]),
+            },
+            {
+                "icon": "💬", "title": "Group Update Card",
+                "desc": "WhatsApp summary as PDF.",
+                "file": f"khair-group-update-{report_month.lower()}.pdf",
+                "pdf": lambda: make_pdf("Group Update", month_label(report_month),
+                    [("Summary", ["Line", ""], [
+                        ["Fund", "Khair Group Fund"],
+                        ["Month", month_label(report_month)],
+                        ["Total collected", f"BHD {total_collected:,.2f}"],
+                        ["This month", f"BHD {month_collected:,.2f} ({paid}/{active_total} active)"],
+                        ["Outstanding", f"{due_count} members · BHD {due_amount:,.2f}"],
+                        ["Gold P/L", f"{gold_pnl:+,.2f}"],
+                        ["IBAN", data.get("iban_no", "") or "Not listed"],
+                    ])]),
+            },
+            {
+                "icon": "📈", "title": "Trend & Comparison",
+                "desc": "Monthly collected vs target.",
+                "file": "khair-trends.pdf",
+                "pdf": lambda: make_pdf("Trend & Comparison", month_label(report_month),
+                    [("Trend", ["Month", "Collected", "Paid", "Expected"], monthly_rows)]),
+            },
+        ]
+
+        for row_start in range(0, len(reports), 2):
+            c1, c2 = st.columns(2)
+            for col, idx in [(c1, row_start), (c2, row_start + 1)]:
+                if idx >= len(reports):
+                    continue
+                r = reports[idx]
+                with col:
+                    st.html(f"""
+                    <div class="khair-report-tile" style="--i:{idx};margin-bottom:8px">
+                      <div class="icon">{r['icon']}</div>
+                      <div class="t-body">
+                        <div class="t-title">{r['title']}</div>
+                        <div class="t-desc">{r['desc']}</div>
+                      </div>
+                    </div>
+                    """)
+                    st.download_button(
+                        f"📄 Download",
+                        data=r["pdf"](),
+                        file_name=r["file"],
+                        mime="application/pdf",
+                        key=f"dl_pdf_{idx}",
+                        use_container_width=True,
+                    )
+
+        st.html('<div class="khair-section-heading" style="margin-top:24px">CSV Downloads</div>')
+        csv1, csv2, csv3 = st.columns(3)
+        with csv1:
             st.download_button(
-                "📄 Download PDF",
-                data=r["pdf"](),
-                file_name=r["file"],
-                mime="application/pdf",
-                key=f"dl_pdf_{i}",
-                use_container_width=True,
+                "📥 Members CSV",
+                data=rep.to_csv(index=False).encode("utf-8-sig"),
+                file_name=f"khair-members-{report_month.lower()}.csv",
+                mime="text/csv", use_container_width=True,
             )
-    st.html('</div>')
-
-    st.html('<div class="khair-eyebrow" style="margin-top:24px">CSV downloads</div>')
-    csv1, csv2, csv3 = st.columns(3)
-    with csv1:
-        st.download_button(
-            "📥 Members CSV",
-            data=rep.to_csv(index=False).encode("utf-8-sig"),
-            file_name=f"khair-members-{report_month.lower()}.csv",
-            mime="text/csv", use_container_width=True,
-        )
-    with csv2:
-        st.download_button(
-            "📥 Monthly CSV",
-            data=data["monthly"].to_csv(index=False).encode("utf-8-sig"),
-            file_name=f"khair-monthly-{report_month.lower()}.csv",
-            mime="text/csv", use_container_width=True,
-        )
-    with csv3:
-        ledger_csv = "\n".join(f"{k},{v}" for k, v in data["ledger"].items()).encode("utf-8")
-        st.download_button(
-            "📥 Ledger CSV",
-            data=ledger_csv,
-            file_name=f"khair-ledger-{report_month.lower()}.csv",
-            mime="text/csv", use_container_width=True,
-        )
-
-    st.markdown("### Preview")
-    st.dataframe(rep, hide_index=True, use_container_width=True)
+        with csv2:
+            st.download_button(
+                "📥 Monthly CSV",
+                data=data["monthly"].to_csv(index=False).encode("utf-8-sig"),
+                file_name=f"khair-monthly-{report_month.lower()}.csv",
+                mime="text/csv", use_container_width=True,
+            )
+        with csv3:
+            ledger_csv = "\n".join(f"{k},{v}" for k, v in data["ledger"].items()).encode("utf-8")
+            st.download_button(
+                "📥 Ledger CSV",
+                data=ledger_csv,
+                file_name=f"khair-ledger-{report_month.lower()}.csv",
+                mime="text/csv", use_container_width=True,
+            )
