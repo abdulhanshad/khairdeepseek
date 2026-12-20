@@ -292,29 +292,24 @@ class KhairReport(FPDF):
         self.rect(0, 0, 210, 34, "F")
         self.set_fill_color(*CHERRY_BRIGHT)
         self.rect(0, 34, 210, 1.6, "F")
-
         self.set_fill_color(*CHERRY_BRIGHT)
         self.rect(14, 9, 9, 9, "F")
         self.set_text_color(*WHITE)
         self.set_font("Helvetica", "B", 11)
         self.set_xy(14, 10)
         self.cell(9, 7, "K", align="C")
-
         self.set_xy(26, 9)
         self.set_font("Helvetica", "B", 9)
         self.set_text_color(180, 195, 220)
         self.cell(0, 4, "KHAIR  /  GROUP FUND")
-
         self.set_xy(26, 15)
         self.set_font("Helvetica", "B", 15)
         self.set_text_color(*WHITE)
         self.cell(0, 8, self.report_title)
-
         self.set_xy(14, 25)
         self.set_font("Helvetica", "", 8.5)
         self.set_text_color(180, 195, 220)
         self.cell(0, 4, f"{self.report_subtitle}  ·  Generated {datetime.now():%d %b %Y, %H:%M}")
-
         self.set_xy(14, 42)
 
     def footer(self):
@@ -427,13 +422,12 @@ def make_pdf(title, subtitle, sections, kpis=None):
 
 
 # ═══════════════════════════════════════════════════════════════
-# WHATSAPP IMAGE — BRIGHT, CRISP, NO EMOJI BOXES
+# WHATSAPP IMAGE (kept for future use; hidden tab)
 # ═══════════════════════════════════════════════════════════════
 def make_whatsapp_image(data, month, pending, active_total, due_amount, gold_pnl, iban):
-    """High-quality bright WhatsApp image card — crisp, no emoji glyph issues."""
     W, H = 1080, 1620
     SCALE = 2
-    img = Image.new("RGB", (W * SCALE, H * SCALE), "#FFFFFF")
+    img = Image.new("RGB", (W * SCALE, H * SCALE), "#F8FAFC")
     draw = ImageDraw.Draw(img)
 
     CARD_BG = "#FFFFFF"
@@ -482,20 +476,14 @@ def make_whatsapp_image(data, month, pending, active_total, due_amount, gold_pnl
     def text(x, y, s, font, fill, anchor="la"):
         draw.text((S(x), S(y)), s, font=font, fill=fill, anchor=anchor)
 
-    # ── HEADER BAND (cherry) ──
     draw.rectangle([0, 0, S(W), S(200)], fill=PRIMARY)
     draw.rectangle([0, S(192), S(W), S(200)], fill=PRIMARY_DARK)
-
-    # Brand square (white with "K")
     rounded_box((32, 32, 172, 172), 26, fill="#FFFFFF")
     text(102, 102, "K", f(96, True), PRIMARY, anchor="mm")
-
-    # Header text
     text(210, 52, "KHAIR GROUP FUND", f(40, True), "#FFFFFF")
     text(210, 100, month_label(month), f(52, True), "#FFFFFF")
     text(210, 162, f"Updated {datetime.now():%d %b %Y, %H:%M}", f(22), "#FFE4E6")
 
-    # ── KPI TILES (2×2) ──
     tiles = [
         ("TOTAL COLLECTED",
          f"BHD {data['members'][data['months']].sum().sum():,.2f}",
@@ -527,29 +515,14 @@ def make_whatsapp_image(data, month, pending, active_total, due_amount, gold_pnl
         row = i // 2
         x = 36 + col * (tile_w + gap)
         y = y0 + row * (tile_h + gap)
-
-        # Card
         rounded_box((x, y, x + tile_w, y + tile_h), 22, fill=CARD_BG, outline=BORDER, width=2)
-
-        # Left accent bar
         rounded_box((x + 16, y + 24, x + 26, y + tile_h - 24), 5, fill=accent)
-
-        # Soft circle behind value (top right)
         rounded_box((x + tile_w - 90, y + 20, x + tile_w - 20, y + 90), 16, fill=accent_soft)
-
-        # Label
         text(x + 48, y + 28, label, f(20, True), INK_2)
-
-        # Value — big and clear
         text(x + 48, y + 78, value, f(46, True), val_color)
-
-        # Hint
         text(x + 48, y + 162, hint, f(18), MUTED)
 
-    # ── PENDING SECTION ──
     y = y0 + 2 * (tile_h + gap) + 14
-
-    # Section header with cherry accent bar
     rounded_box((36, y, 46, y + 40), 4, fill=PRIMARY)
     text(64, y + 4, "PENDING MEMBERS", f(28, True), PRIMARY)
     text(W - 36, y + 10, f"{len(pending)} members", f(20, True), INK_2, anchor="ra")
@@ -560,15 +533,11 @@ def make_whatsapp_image(data, month, pending, active_total, due_amount, gold_pnl
         for i, d in enumerate(pending[:max_rows]):
             row_h = 100
             rounded_box((36, y, W - 36, y + row_h - 10), 18, fill=CARD_BG, outline=BORDER, width=2)
-            # Rank circle
             rounded_box((54, y + 16, 112, y + 74), 14, fill=PRIMARY_SOFT)
             text(83, y + 45, str(i + 1), f(32, True), PRIMARY, anchor="mm")
-            # Name
             text(130, y + 22, d["Name"], f(30, True), INK)
-            # Months
             months_str = " · ".join(m.split("-")[0] for m in d["Months"])
             text(130, y + 58, months_str, f(20), INK_2)
-            # Amount badge
             badge_w = 190
             rounded_box((W - 36 - badge_w - 24, y + 22, W - 36 - 24, y + 66),
                         14, fill=DANGER_SOFT)
@@ -580,7 +549,6 @@ def make_whatsapp_image(data, month, pending, active_total, due_amount, gold_pnl
         text(W / 2, y + 46, "Everyone is paid this month", f(30, True), SUCCESS, anchor="mm")
         y += 114
 
-    # ── FOOTER (IBAN card) ──
     footer_y = H - 210
     rounded_box((36, footer_y, W - 36, footer_y + 180), 22, fill=CARD_BG, outline=BORDER, width=2)
     text(64, footer_y + 28, "SHARED IBAN", f(20, True), INK_2)
@@ -828,9 +796,14 @@ def inject_css():
       0%,100% { transform: translateY(0); }
       50% { transform: translateY(-3px); }
     }
+    @keyframes tickerScroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+
     .khair-hero {
       display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
-      padding: 12px 24px; margin: 0 -1rem 20px;
+      padding: 12px 24px; margin: 0 -1rem 0;
       border-bottom: 1px solid var(--border);
       background: color-mix(in srgb, var(--canvas) 85%, transparent);
       backdrop-filter: blur(16px) saturate(140%);
@@ -885,6 +858,63 @@ def inject_css():
       border-color: var(--primary); color: #fff; box-shadow: var(--glow);
     }
     .khair-btn.icon { padding: 8px; }
+
+    /* ═══ TICKER ═══ */
+    .khair-ticker-wrap {
+      position: relative;
+      margin: 0 -1rem 20px;
+      overflow: hidden;
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(90deg,
+        color-mix(in srgb, var(--surface) 92%, var(--primary-soft) 8%) 0%,
+        var(--surface) 50%,
+        color-mix(in srgb, var(--surface) 92%, var(--primary-soft) 8%) 100%);
+      padding: 10px 0;
+      animation: fadeUp .5s var(--ease) both;
+    }
+    .khair-ticker-wrap::before,
+    .khair-ticker-wrap::after {
+      content: "";
+      position: absolute;
+      top: 0; bottom: 0;
+      width: 60px;
+      pointer-events: none;
+      z-index: 2;
+    }
+    .khair-ticker-wrap::before {
+      left: 0;
+      background: linear-gradient(90deg, var(--canvas) 20%, transparent);
+    }
+    .khair-ticker-wrap::after {
+      right: 0;
+      background: linear-gradient(-90deg, var(--canvas) 20%, transparent);
+    }
+    .khair-ticker-track {
+      display: flex;
+      gap: 40px;
+      width: max-content;
+      animation: tickerScroll 55s linear infinite;
+    }
+    .khair-ticker-wrap:hover .khair-ticker-track {
+      animation-play-state: paused;
+    }
+    .khair-ticker-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--muted);
+      white-space: nowrap;
+      padding: 0 4px;
+    }
+    .khair-ticker-item .tick-icon { font-size: 15px; filter: saturate(1.2); }
+    .khair-ticker-item .tick-label { color: var(--muted); font-weight: 500; }
+    .khair-ticker-item .tick-val { color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; }
+    .khair-ticker-item .tick-val.pos { color: var(--success); }
+    .khair-ticker-item .tick-val.neg { color: var(--danger); }
+    .khair-ticker-item .tick-val.warn { color: var(--warn); }
+    .khair-ticker-sep { display: inline-block; color: var(--border); font-size: 16px; margin: 0 2px; }
+
     .khair-eyebrow {
       font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase;
       color: var(--primary-bright); margin-bottom: 6px;
@@ -1050,8 +1080,8 @@ def inject_css():
     }
     .khair-pl-badge {
       display: inline-flex; align-items: center; gap: 8px;
-      padding: 8px 14px; border-radius: 999px;
-      font-weight: 700; font-size: 14px;
+      padding: 6px 12px; border-radius: 999px;
+      font-weight: 700; font-size: 12px;
     }
     .khair-pl-badge.gain {
       background: linear-gradient(135deg, #059669 0%, #10B981 100%);
@@ -1063,15 +1093,16 @@ def inject_css():
     }
     .khair-pl-badge .arrow {
       display: inline-block; animation: arrowBob 1.8s ease-in-out infinite;
-      font-size: 16px;
+      font-size: 14px;
     }
     .khair-gold-hero {
       background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
-      padding: 20px; box-shadow: var(--shadow-sm); margin-bottom: 16px;
-      display: grid; grid-template-columns: 1fr 1fr; gap: 20px;
-      align-items: center;
+      padding: 16px; box-shadow: var(--shadow-sm);
+      display: grid; grid-template-columns: 1fr;
+      gap: 8px;
       animation: fadeUp .55s var(--ease) both;
       position: relative; overflow: hidden;
+      min-height: 140px;
     }
     .khair-gold-hero.gain {
       border-color: rgba(5,150,105,.35);
@@ -1083,14 +1114,14 @@ def inject_css():
     }
     .khair-gold-hero .gh-label {
       font-size: 11px; font-weight: 600; letter-spacing: .12em;
-      text-transform: uppercase; color: var(--muted); margin-bottom: 4px;
+      text-transform: uppercase; color: var(--muted); margin-bottom: 2px;
     }
+    .khair-gold-hero .gh-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
     .khair-gold-hero .gh-value {
-      font-size: 28px; font-weight: 800; letter-spacing: -.8px;
+      font-size: 26px; font-weight: 800; letter-spacing: -.7px;
       color: var(--ink); font-variant-numeric: tabular-nums;
     }
-    .khair-gold-hero .gh-sub { font-size: 13px; color: var(--muted); margin-top: 4px; }
-    .khair-gold-hero .gh-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+    .khair-gold-hero .gh-sub { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
     .khair-gold-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
     .khair-gold-item {
       background: var(--surface-2); border-radius: 10px; padding: 13px;
@@ -1104,17 +1135,92 @@ def inject_css():
     .khair-gold-item .g-label { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
     .khair-gold-item .g-value { font-size: 18px; font-weight: 700; margin-top: 5px; color: var(--ink); }
     .khair-gold-item .g-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
-    .khair-month-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 10px; }
-    .khair-month-cell {
-      padding: 8px 6px; border-radius: 8px; text-align: center;
-      background: var(--surface-2); border: 1px solid var(--border);
-      font-size: 11px; font-weight: 600; color: var(--ink);
-      transition: transform .2s var(--ease);
+    /* ═══ NEW MONTH-BY-MONTH TILES ═══ */
+    .khair-month-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
     }
-    .khair-month-cell:hover { transform: scale(1.04); }
-    .khair-month-cell .m-name { color: var(--muted); font-size: 10px; text-transform: uppercase; }
-    .khair-month-cell.paid { background: var(--success-soft); border-color: rgba(52,211,153,.3); color: var(--success); }
-    .khair-month-cell.pending { background: var(--danger-soft); border-color: rgba(248,113,113,.3); color: var(--danger); }
+    .khair-mb {
+      position: relative;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 10px 10px;
+      overflow: hidden;
+      animation: fadeUp .5s var(--ease) both;
+      animation-delay: calc(var(--i, 0) * 45ms);
+      transition: transform .3s var(--ease), box-shadow .3s var(--ease), border-color .3s var(--ease);
+    }
+    .khair-mb:hover {
+      transform: translateY(-4px) scale(1.02);
+      box-shadow: var(--shadow-lg);
+      border-color: color-mix(in srgb, var(--primary-bright) 35%, var(--border));
+    }
+    .khair-mb.paid {
+      background: linear-gradient(160deg,
+        color-mix(in srgb, var(--success-soft) 70%, var(--surface)) 0%,
+        var(--surface) 100%);
+      border-color: rgba(5, 150, 105, .3);
+    }
+    .khair-mb.pending {
+      background: linear-gradient(160deg,
+        color-mix(in srgb, var(--danger-soft) 70%, var(--surface)) 0%,
+        var(--surface) 100%);
+      border-color: rgba(220, 38, 38, .25);
+    }
+    .khair-mb .mb-top {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 6px;
+    }
+    .khair-mb .mb-month {
+      font-size: 10px; font-weight: 700; letter-spacing: .06em;
+      text-transform: uppercase; color: var(--muted);
+    }
+    .khair-mb .mb-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+    }
+    .khair-mb.paid .mb-dot {
+      background: var(--success);
+      box-shadow: 0 0 6px var(--success);
+      animation: pulse 2s ease-in-out infinite;
+    }
+    .khair-mb.pending .mb-dot {
+      background: var(--danger);
+      box-shadow: 0 0 6px var(--danger);
+    }
+    .khair-mb .mb-value {
+      font-size: 20px; font-weight: 800; letter-spacing: -.5px;
+      line-height: 1.1; color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+    .khair-mb.paid .mb-value { color: var(--success); }
+    .khair-mb.pending .mb-value { color: var(--danger); }
+    .khair-mb .mb-label {
+      font-size: 11px; font-weight: 600; color: var(--muted);
+      margin-top: 4px;
+    }
+    .khair-mb .mb-bottom-bar {
+      position: absolute; bottom: 0; left: 0; right: 0; height: 3px;
+      background: var(--border);
+      overflow: hidden;
+    }
+    .khair-mb .mb-bottom-bar > div {
+      height: 100%;
+      background: linear-gradient(90deg, var(--primary), var(--primary-bright), var(--primary));
+      background-size: 200% 100%;
+      animation: gradientShift 3s ease infinite;
+    }
+    .khair-mb.paid .mb-bottom-bar > div {
+      background: linear-gradient(90deg, #059669, #10B981, #059669);
+      background-size: 200% 100%;
+    }
+    .khair-mb.pending .mb-bottom-bar > div {
+      background: linear-gradient(90deg, #DC2626, #EF4444, #DC2626);
+      background-size: 200% 100%;
+    }
+
     .khair-report-tile {
       background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
       padding: 14px 16px; box-shadow: var(--shadow-sm);
@@ -1194,15 +1300,14 @@ def inject_css():
     @media (max-width: 960px) {
       .khair-kpi-row { grid-template-columns: repeat(2, 1fr); }
       .khair-grid-2, .khair-grid-3 { grid-template-columns: 1fr; }
-      .khair-gold-hero { grid-template-columns: 1fr; }
       .khair-hero { padding: 10px 16px; }
     }
     @media (max-width: 520px) {
       .khair-kpi-row { grid-template-columns: 1fr; }
       .khair-gold-grid { grid-template-columns: 1fr; }
-      .khair-month-grid { grid-template-columns: repeat(3, 1fr); }
       .khair-top-right .khair-pill { display: none; }
       .khair-hero { gap: 8px; }
+      .khair-month-grid { grid-template-columns: repeat(3, 1fr); }
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
@@ -1216,7 +1321,7 @@ def inject_css():
 
 
 # ═══════════════════════════════════════════════════════════════
-# SESSION STATE — THEME TOGGLE (FIXED)
+# SESSION STATE
 # ═══════════════════════════════════════════════════════════════
 if "page" not in st.session_state:
     st.session_state.page = "dashboard"
@@ -1231,7 +1336,6 @@ qp = st.query_params
 if "page" in qp and qp["page"] in {"dashboard", "members", "ledger", "gold", "reminders", "reports"}:
     st.session_state.page = qp["page"]
 
-# Theme toggle — process BEFORE inject_css so the new class renders on first paint
 if "toggle_theme" in qp:
     st.session_state.theme = "dark" if st.session_state.theme == "light" else "light"
     current_page = qp.get("page", st.session_state.page)
@@ -1255,7 +1359,6 @@ if "view_month" in qp:
 
 inject_css()
 
-# Apply dark theme class reliably
 is_dark = st.session_state.theme == "dark"
 if is_dark:
     st.html('<style>body, html, .stApp, [data-testid="stAppViewContainer"] { background:#060D1F !important; color:#E4ECF7 !important; }</style>')
@@ -1272,7 +1375,6 @@ st.html(f"""
 </script>
 """)
 
-# Load data
 if "sheet_data" not in st.session_state:
     try:
         st.session_state.sheet_data = fetch_sheet()
@@ -1304,7 +1406,6 @@ def render_topbar():
         f'<a href="?page={slug}" class="{"active" if slug == current else ""}">{label}</a>'
         for slug, label in pages
     )
-    theme_icon = "☀" if st.session_state.theme == "dark" else "◐"
     live_month = month_label(data["months"][-1]) if data else "Loading"
     st.html(f"""
     <div class="khair-hero">
@@ -1316,7 +1417,6 @@ def render_topbar():
       <div class="khair-nav">{nav_html}</div>
       <div class="khair-top-right">
         <span class="khair-pill"><span class="khair-live-dot"></span> Live · {live_month}</span>
-        <a class="khair-btn icon" href="?page={current}&toggle_theme=1" title="Toggle theme">{theme_icon}</a>
         <a class="khair-btn" href="?page={current}" onclick="window.location.reload();return false;">↻ Refresh</a>
         <a class="khair-btn primary" href="?page=reminders">↗ Share</a>
       </div>
@@ -1382,6 +1482,65 @@ for idx, row in members.iterrows():
         })
 pending.sort(key=lambda d: (-d["Unpaid months"], d["Name"].lower()))
 
+# ═══════════════════════════════════════════════════════════════
+# MONTH-BY-MONTH GRID — reusable component
+# ═══════════════════════════════════════════════════════════════
+def render_month_grid(row, months_list):
+    """Render the new animated month-by-month grid for a member row."""
+    cells = ""
+    for i, mm in enumerate(months_list):
+        amt = float(row[mm]) if mm in row else 0.0
+        is_paid = amt > 0
+        cls = "paid" if is_paid else "pending"
+        value_str = f"BHD {amt:,.0f}" if is_paid else "—"
+        label_str = "Paid" if is_paid else "Pending"
+        bar_width = "100%" if is_paid else "40%"
+        cells += f"""
+        <div class="khair-mb {cls}" style="--i:{i}">
+          <div class="mb-top">
+            <span class="mb-month">{month_label(mm)}</span>
+            <span class="mb-dot"></span>
+          </div>
+          <div class="mb-value">{value_str}</div>
+          <div class="mb-label">{label_str}</div>
+          <div class="mb-bottom-bar"><div style="width:{bar_width}"></div></div>
+        </div>
+        """
+    return f'<div class="khair-month-grid">{cells}</div>'
+
+
+# ═══════════════════════════════════════════════════════════════
+# TICKER (dashboard only)
+# ═══════════════════════════════════════════════════════════════
+def render_ticker():
+    iban_short = data.get("iban_no", "")
+    ticks = [
+        ("💰", "Collected", f"BHD {total_collected:,.2f}", ""),
+        ("📅", month_label(selected_month), f"BHD {month_collected:,.2f}", ""),
+        ("✅", "Paid", f"{paid} / {active_total}", ""),
+        ("⏳", "Pending", f"{due_count} · BHD {due_amount:,.0f}", "neg" if due_amount > 0 else ""),
+        ("◈", "Gold", f"BHD {gold_value:,.2f}", ""),
+        ("◆", "Gold P/L", f"{'+' if gold_pnl >= 0 else '−'}BHD {abs(gold_pnl):,.2f}", "pos" if gold_pnl >= 0 else "neg"),
+        ("⚖", "Gold weight", f"{gold_weight_total:g} g", ""),
+        ("⇅", "Spread /g", f"{'+' if spread >= 0 else '−'}BHD {abs(spread):,.2f}", "pos" if spread >= 0 else "neg"),
+        ("💼", "Active members", f"{active_total}", ""),
+        ("👥", "Total members", f"{total}", ""),
+        ("💳", "IBAN", iban_short or "Not listed", ""),
+        ("📈", "Collected %", f"{round(completion * 100)}%", ""),
+    ]
+    items_html = ""
+    for emoji, label, value, cls in ticks:
+        items_html += f"""
+        <span class="khair-ticker-item">
+          <span class="tick-icon">{emoji}</span>
+          <span class="tick-label">{label}</span>
+          <span class="tick-val {cls}">{value}</span>
+        </span>
+        <span class="khair-ticker-sep">│</span>
+        """
+    track = f'<div class="khair-ticker-track">{items_html}{items_html}</div>'
+    st.html(f'<div class="khair-ticker-wrap" aria-label="Live fund ticker">{track}</div>')
+
 
 # ═══════════════════════════════════════════════════════════════
 # POPUPS
@@ -1434,14 +1593,7 @@ def show_member_popup(name):
     """)
 
     st.html('<div class="khair-section-heading">Month-by-month</div>')
-    cells = "".join(
-        f'<div class="khair-month-cell {"paid" if row[mm] > 0 else "pending"}" '
-        f'style="animation: fadeUp .45s var(--ease) both;animation-delay:{i * 55}ms">'
-        f'<div class="m-name">{month_label(mm)}</div>'
-        f'<div>{"✓ Paid" if row[mm] > 0 else "✕"}</div></div>'
-        for i, mm in enumerate(months)
-    )
-    st.html(f'<div class="khair-month-grid">{cells}</div>')
+    st.html(render_month_grid(row, months))
 
 
 @st.dialog("Month summary", width="large")
@@ -1543,6 +1695,7 @@ page = st.session_state.page
 # DASHBOARD
 # ═══════════════════════════════════════════════════════════════
 if page == "dashboard":
+    render_ticker()
     st.html(f"""
     <div class="khair-eyebrow">Group Fund · {month_label(selected_month)}</div>
     <h1 class="khair-title">Dashboard</h1>
@@ -1832,7 +1985,7 @@ elif page == "ledger":
         """)
 
 # ═══════════════════════════════════════════════════════════════
-# GOLD — compact hero + extra tiles
+# GOLD
 # ═══════════════════════════════════════════════════════════════
 elif page == "gold":
     st.html(f"""
@@ -1855,32 +2008,31 @@ elif page == "gold":
         badge_cls = "gain" if is_gain else "loss"
         arrow = "▲" if is_gain else "▼"
 
-        # Compact row: half P/L + two extra tiles
         st.html(f"""
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px">
-          <div class="khair-gold-hero {hero_cls}" style="margin-bottom:0;grid-template-columns:1fr;padding:16px;min-height:170px">
+          <div class="khair-gold-hero {hero_cls}">
             <div>
               <div class="gh-label">Total P/L</div>
-              <div class="gh-value" style="font-size:26px">{"+BHD" if is_gain else "-BHD"} {abs(total_pnl):,.2f}</div>
+              <div class="gh-row">
+                <div class="gh-value">{"+BHD" if is_gain else "-BHD"} {abs(total_pnl):,.2f}</div>
+                <span class="khair-pl-badge {badge_cls}">
+                  <span class="arrow">{arrow}</span>
+                  {"PROFIT" if is_gain else "LOSS"}
+                </span>
+              </div>
               <div class="gh-sub">{total_pct:+.2f}% vs purchase cost</div>
             </div>
-            <div class="gh-right" style="margin-top:10px;align-items:flex-start">
-              <span class="khair-pl-badge {badge_cls}" style="padding:6px 12px;font-size:12px">
-                <span class="arrow" style="font-size:14px">{arrow}</span>
-                {"PROFIT" if is_gain else "LOSS"}
-              </span>
-            </div>
           </div>
-          <div style="display:grid;grid-template-columns:1fr;gap:10px">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
             <div class="khair-kpi" style="padding:14px">
-              <div class="head"><div class="label">Total gold weight</div><div class="ic">⚖</div></div>
-              <div class="value" style="font-size:20px"><span>{gold_weight_total:g}</span><span class="cur">grams</span></div>
-              <div class="hint">Across {len(positions)} holdings</div>
+              <div class="head"><div class="label">Total weight</div><div class="ic">⚖</div></div>
+              <div class="value" style="font-size:20px"><span>{gold_weight_total:g}</span><span class="cur">g</span></div>
+              <div class="hint">{len(positions)} holdings</div>
             </div>
             <div class="khair-kpi {'success' if spread >= 0 else 'danger'}" style="padding:14px">
-              <div class="head"><div class="label">Live vs buy spread</div><div class="ic">⇅</div></div>
+              <div class="head"><div class="label">Spread /g</div><div class="ic">⇅</div></div>
               <div class="value" style="font-size:20px"><span>{"+" if spread >= 0 else "−"}BHD {abs(spread):,.2f}</span></div>
-              <div class="hint">Per gram · weighted avg</div>
+              <div class="hint">Weighted avg</div>
             </div>
           </div>
         </div>
@@ -1899,9 +2051,9 @@ elif page == "gold":
             <div class="hint">Live Bahrain rate</div>
           </div>
           <div class="khair-kpi {'success' if per_member_pnl >= 0 else 'danger'}" style="--i:2">
-            <div class="head"><div class="label">Profit / loss per member</div><div class="ic">◈</div></div>
+            <div class="head"><div class="label">P/L per member</div><div class="ic">◈</div></div>
             <div class="value"><span class="cur">{"+BHD" if per_member_pnl >= 0 else "-BHD"}</span><span>{abs(per_member_pnl):,.2f}</span></div>
-            <div class="hint">Equal share across {total} members</div>
+            <div class="hint">Equal share · {total} members</div>
           </div>
           <div class="khair-kpi warn" style="--i:3">
             <div class="head"><div class="label">P/L %</div><div class="ic">◷</div></div>
@@ -1981,8 +2133,8 @@ elif page == "reminders":
     <p class="khair-sub">Choose a channel, preview, and share.</p>
     """)
     iban = data.get("iban_no", "")
-    tab_group, tab_personal, tab_image, tab_email = st.tabs(
-        ["📣  Group update", "💬  Personal reminder", "🖼️  Image card", "✉️  Email reminder"]
+    tab_group, tab_personal, tab_email = st.tabs(
+        ["📣  Group update", "💬  Personal reminder", "✉️  Email reminder"]
     )
 
     with tab_group:
@@ -2088,27 +2240,6 @@ elif page == "reminders":
                                f"https://wa.me/{norm}?text={quote(msg2)}", type="primary")
             else:
                 st.caption("Enter a valid number — 8-digit Bahrain numbers get +973 automatically.")
-
-    with tab_image:
-        st.html("""
-        <div class="khair-card" style="margin-bottom:14px">
-          <h3>WhatsApp image card</h3>
-          <div class="sub">A bright, branded PNG with all details — download and share in WhatsApp</div>
-        </div>
-        """)
-        img_bytes = make_whatsapp_image(
-            data, selected_month, pending, active_total, due_amount, gold_pnl, iban
-        )
-        st.image(img_bytes, use_container_width=True)
-        st.download_button(
-            "📥 Download image for WhatsApp",
-            data=img_bytes,
-            file_name=f"khair-update-{selected_month.lower()}.png",
-            mime="image/png",
-            type="primary",
-            use_container_width=True,
-        )
-        st.caption("Open WhatsApp → attach this image to your group.")
 
     with tab_email:
         if not data["has_email_column"]:
