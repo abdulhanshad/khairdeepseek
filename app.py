@@ -427,22 +427,22 @@ def make_pdf(title, subtitle, sections, kpis=None):
 
 
 # ═══════════════════════════════════════════════════════════════
-# WHATSAPP IMAGE — BRIGHT THEME, HIGH QUALITY
+# WHATSAPP IMAGE — BRIGHT, CRISP, NO EMOJI BOXES
 # ═══════════════════════════════════════════════════════════════
 def make_whatsapp_image(data, month, pending, active_total, due_amount, gold_pnl, iban):
-    """High-quality WhatsApp image — bright theme, tiles, emoji icons, sharp typography."""
+    """High-quality bright WhatsApp image card — crisp, no emoji glyph issues."""
     W, H = 1080, 1620
     SCALE = 2
-    img = Image.new("RGB", (W * SCALE, H * SCALE), "#F8FAFC")
+    img = Image.new("RGB", (W * SCALE, H * SCALE), "#FFFFFF")
     draw = ImageDraw.Draw(img)
 
-    BG = "#F8FAFC"
     CARD_BG = "#FFFFFF"
     INK = "#0F172A"
-    INK_2 = "#475569"
-    MUTED = "#94A3B8"
+    INK_2 = "#334155"
+    MUTED = "#64748B"
     BORDER = "#E2E8F0"
     PRIMARY = "#E11D48"
+    PRIMARY_DARK = "#BE123C"
     PRIMARY_SOFT = "#FFE4E6"
     SUCCESS = "#059669"
     SUCCESS_SOFT = "#D1FAE5"
@@ -450,6 +450,9 @@ def make_whatsapp_image(data, month, pending, active_total, due_amount, gold_pnl
     DANGER_SOFT = "#FEE2E2"
     WARN = "#D97706"
     WARN_SOFT = "#FEF3C7"
+    BG = "#F8FAFC"
+
+    draw.rectangle([0, 0, SCALE * W, SCALE * H], fill=BG)
 
     def f(size, bold=False):
         paths = [
@@ -479,88 +482,112 @@ def make_whatsapp_image(data, month, pending, active_total, due_amount, gold_pnl
     def text(x, y, s, font, fill, anchor="la"):
         draw.text((S(x), S(y)), s, font=font, fill=fill, anchor=anchor)
 
-    draw.rectangle([0, 0, S(W), S(180)], fill=PRIMARY)
-    draw.rectangle([0, S(160), S(W), S(180)], fill="#BE123C")
+    # ── HEADER BAND (cherry) ──
+    draw.rectangle([0, 0, S(W), S(200)], fill=PRIMARY)
+    draw.rectangle([0, S(192), S(W), S(200)], fill=PRIMARY_DARK)
 
-    rounded_box((36, 36, 156, 156), 24, fill="#FFFFFF")
-    text(96, 96, "خ", f(72, True), PRIMARY, anchor="mm")
+    # Brand square (white with "K")
+    rounded_box((32, 32, 172, 172), 26, fill="#FFFFFF")
+    text(102, 102, "K", f(96, True), PRIMARY, anchor="mm")
 
-    text(190, 48, "KHAIR GROUP FUND", f(42, True), "#FFFFFF")
-    text(190, 100, month_label(month), f(46, True), "#FFFFFF")
-    text(190, 152, f"📅  {datetime.now():%d %b %Y}", f(22), "#FFE4E6")
+    # Header text
+    text(210, 52, "KHAIR GROUP FUND", f(40, True), "#FFFFFF")
+    text(210, 100, month_label(month), f(52, True), "#FFFFFF")
+    text(210, 162, f"Updated {datetime.now():%d %b %Y, %H:%M}", f(22), "#FFE4E6")
 
+    # ── KPI TILES (2×2) ──
     tiles = [
-        ("💰", "TOTAL COLLECTED", f"BHD {data['members'][data['months']].sum().sum():,.2f}",
+        ("TOTAL COLLECTED",
+         f"BHD {data['members'][data['months']].sum().sum():,.2f}",
+         f"{active_total} active members",
          PRIMARY, PRIMARY_SOFT, INK),
-        ("📅", "THIS MONTH", f"BHD {float(data['members'][month].sum()):,.2f}",
+        ("THIS MONTH",
+         f"BHD {float(data['members'][month].sum()):,.2f}",
+         f"{int((data['members'][month] > 0).sum())} members paid",
          SUCCESS, SUCCESS_SOFT, SUCCESS),
-        ("⏳", "OUTSTANDING", f"BHD {due_amount:,.2f}",
+        ("OUTSTANDING",
+         f"BHD {due_amount:,.2f}",
+         f"{active_total - int((data['members'][month] > 0).sum())} members pending",
          DANGER, DANGER_SOFT, DANGER),
-        ("◆", "GOLD P/L", f"{'+' if gold_pnl >= 0 else '−'}BHD {abs(gold_pnl):,.2f}",
+        ("GOLD P/L",
+         f"{'+' if gold_pnl >= 0 else '−'}BHD {abs(gold_pnl):,.2f}",
+         f"{len(data['members'])} members · equal share",
          WARN if gold_pnl < 0 else SUCCESS,
          WARN_SOFT if gold_pnl < 0 else SUCCESS_SOFT,
          WARN if gold_pnl < 0 else SUCCESS),
     ]
 
-    tile_w = 504
-    tile_h = 210
+    tile_w = 496
+    tile_h = 220
     gap = 24
-    y0 = 210
-    for i, (emoji, label, value, accent, accent_soft, val_color) in enumerate(tiles):
+    y0 = 232
+
+    for i, (label, value, hint, accent, accent_soft, val_color) in enumerate(tiles):
         col = i % 2
         row = i // 2
         x = 36 + col * (tile_w + gap)
         y = y0 + row * (tile_h + gap)
-        rounded_box((x, y, x + tile_w, y + tile_h), 24, fill=CARD_BG, outline=BORDER, width=2)
-        rounded_box((x + 14, y + 22, x + 22, y + tile_h - 22), 4, fill=accent)
-        rounded_box((x + 40, y + 24, x + 96, y + 80), 14, fill=accent_soft)
-        text(x + 68, y + 52, emoji, f(34, True), accent, anchor="mm")
-        text(x + 110, y + 40, label, f(18, True), INK_2)
-        text(x + 40, y + 108, value, f(44, True), val_color)
-        if i == 0:
-            text(x + 40, y + 172, f"{active_total} active members", f(18), MUTED)
-        elif i == 1:
-            text(x + 40, y + 172, f"{int((data['members'][month] > 0).sum())} members paid", f(18), MUTED)
-        elif i == 2:
-            text(x + 40, y + 172,
-                 f"{active_total - int((data['members'][month] > 0).sum())} members pending", f(18), MUTED)
-        elif i == 3:
-            text(x + 40, y + 172, f"{len(data['members'])} members · equal share", f(18), MUTED)
 
-    y = y0 + 2 * (tile_h + gap) + 10
+        # Card
+        rounded_box((x, y, x + tile_w, y + tile_h), 22, fill=CARD_BG, outline=BORDER, width=2)
+
+        # Left accent bar
+        rounded_box((x + 16, y + 24, x + 26, y + tile_h - 24), 5, fill=accent)
+
+        # Soft circle behind value (top right)
+        rounded_box((x + tile_w - 90, y + 20, x + tile_w - 20, y + 90), 16, fill=accent_soft)
+
+        # Label
+        text(x + 48, y + 28, label, f(20, True), INK_2)
+
+        # Value — big and clear
+        text(x + 48, y + 78, value, f(46, True), val_color)
+
+        # Hint
+        text(x + 48, y + 162, hint, f(18), MUTED)
+
+    # ── PENDING SECTION ──
+    y = y0 + 2 * (tile_h + gap) + 14
+
+    # Section header with cherry accent bar
     rounded_box((36, y, 46, y + 40), 4, fill=PRIMARY)
-    text(64, y + 4, "PENDING MEMBERS", f(24, True), PRIMARY)
-    text(W - 36, y + 8, f"{len(pending)} members", f(18, True), INK_2, anchor="ra")
-    y += 56
+    text(64, y + 4, "PENDING MEMBERS", f(28, True), PRIMARY)
+    text(W - 36, y + 10, f"{len(pending)} members", f(20, True), INK_2, anchor="ra")
+    y += 58
 
     if pending:
-        max_rows = min(8, len(pending))
+        max_rows = min(7, len(pending))
         for i, d in enumerate(pending[:max_rows]):
-            row_h = 96
-            rounded_box((36, y, W - 36, y + row_h - 8), 18, fill=CARD_BG, outline=BORDER, width=2)
-            rounded_box((52, y + 14, 108, y + 70), 14, fill=PRIMARY_SOFT)
-            text(80, y + 42, str(i + 1), f(30, True), PRIMARY, anchor="mm")
-            text(128, y + 20, d["Name"], f(28, True), INK)
+            row_h = 100
+            rounded_box((36, y, W - 36, y + row_h - 10), 18, fill=CARD_BG, outline=BORDER, width=2)
+            # Rank circle
+            rounded_box((54, y + 16, 112, y + 74), 14, fill=PRIMARY_SOFT)
+            text(83, y + 45, str(i + 1), f(32, True), PRIMARY, anchor="mm")
+            # Name
+            text(130, y + 22, d["Name"], f(30, True), INK)
+            # Months
             months_str = " · ".join(m.split("-")[0] for m in d["Months"])
-            text(128, y + 54, f"📆  {months_str}", f(18), INK_2)
-            badge_w = 170
-            rounded_box((W - 36 - badge_w - 20, y + 22, W - 36 - 20, y + 62),
-                        12, fill=DANGER_SOFT)
-            text(W - 36 - badge_w - 20 + badge_w / 2, y + 42,
-                 f"BHD {d['Amount due']:,.0f}", f(24, True), DANGER, anchor="mm")
+            text(130, y + 58, months_str, f(20), INK_2)
+            # Amount badge
+            badge_w = 190
+            rounded_box((W - 36 - badge_w - 24, y + 22, W - 36 - 24, y + 66),
+                        14, fill=DANGER_SOFT)
+            text(W - 36 - badge_w / 2 - 24, y + 44,
+                 f"BHD {d['Amount due']:,.0f}", f(26, True), DANGER, anchor="mm")
             y += row_h
     else:
-        rounded_box((36, y, W - 36, y + 90), 18, fill=SUCCESS_SOFT, outline=SUCCESS, width=2)
-        text(W / 2, y + 45, "🎉  Everyone is paid this month!", f(28, True), SUCCESS, anchor="mm")
-        y += 110
+        rounded_box((36, y, W - 36, y + 94), 18, fill=SUCCESS_SOFT, outline=SUCCESS, width=2)
+        text(W / 2, y + 46, "Everyone is paid this month", f(30, True), SUCCESS, anchor="mm")
+        y += 114
 
-    footer_y = H - 200
-    rounded_box((36, footer_y, W - 36, footer_y + 170), 22, fill=CARD_BG, outline=BORDER, width=2)
-    text(64, footer_y + 26, "💳  SHARED IBAN", f(18, True), INK_2)
-    text(64, footer_y + 62, iban or "Not listed", f(30, True), INK)
-    text(64, footer_y + 122, "Khair Group Fund · Confidential", f(18), MUTED)
-    text(W - 64, footer_y + 122,
-         f"Generated {datetime.now():%d %b %Y, %H:%M}", f(16), MUTED, anchor="ra")
+    # ── FOOTER (IBAN card) ──
+    footer_y = H - 210
+    rounded_box((36, footer_y, W - 36, footer_y + 180), 22, fill=CARD_BG, outline=BORDER, width=2)
+    text(64, footer_y + 28, "SHARED IBAN", f(20, True), INK_2)
+    text(64, footer_y + 68, iban or "Not listed", f(34, True), INK)
+    text(64, footer_y + 130, "Khair Group Fund · Confidential", f(20), MUTED)
+    text(W - 64, footer_y + 130,
+         f"Generated {datetime.now():%d %b %Y, %H:%M}", f(18), MUTED, anchor="ra")
 
     final = img.resize((W, H), Image.LANCZOS)
     buf = io.BytesIO()
@@ -1040,7 +1067,7 @@ def inject_css():
     }
     .khair-gold-hero {
       background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
-      padding: 22px; box-shadow: var(--shadow-md); margin-bottom: 16px;
+      padding: 20px; box-shadow: var(--shadow-sm); margin-bottom: 16px;
       display: grid; grid-template-columns: 1fr 1fr; gap: 20px;
       align-items: center;
       animation: fadeUp .55s var(--ease) both;
@@ -1059,7 +1086,7 @@ def inject_css():
       text-transform: uppercase; color: var(--muted); margin-bottom: 4px;
     }
     .khair-gold-hero .gh-value {
-      font-size: 32px; font-weight: 800; letter-spacing: -.8px;
+      font-size: 28px; font-weight: 800; letter-spacing: -.8px;
       color: var(--ink); font-variant-numeric: tabular-nums;
     }
     .khair-gold-hero .gh-sub { font-size: 13px; color: var(--muted); margin-top: 4px; }
@@ -1189,22 +1216,12 @@ def inject_css():
 
 
 # ═══════════════════════════════════════════════════════════════
-# SESSION STATE — THEME DETECTION FIX
+# SESSION STATE — THEME TOGGLE (FIXED)
 # ═══════════════════════════════════════════════════════════════
 if "page" not in st.session_state:
     st.session_state.page = "dashboard"
 if "theme" not in st.session_state:
-    # First load: detect OS theme (default to light if unknown)
-    detected = "light"
-    try:
-        ctx = st.context.theme
-        if ctx and getattr(ctx, "type", None) == "dark":
-            detected = "dark"
-    except Exception:
-        pass
-    st.session_state.theme = detected
-if "theme_initialized" not in st.session_state:
-    st.session_state.theme_initialized = True
+    st.session_state.theme = "light"
 if "selected_member" not in st.session_state:
     st.session_state.selected_member = None
 if "selected_month_popup" not in st.session_state:
@@ -1214,10 +1231,9 @@ qp = st.query_params
 if "page" in qp and qp["page"] in {"dashboard", "members", "ledger", "gold", "reminders", "reports"}:
     st.session_state.page = qp["page"]
 
-# Theme toggle: reliable — flips state and re-runs
+# Theme toggle — process BEFORE inject_css so the new class renders on first paint
 if "toggle_theme" in qp:
     st.session_state.theme = "dark" if st.session_state.theme == "light" else "light"
-    # Keep the page the user was on
     current_page = qp.get("page", st.session_state.page)
     st.query_params.clear()
     st.query_params["page"] = current_page
@@ -1239,19 +1255,22 @@ if "view_month" in qp:
 
 inject_css()
 
-# Apply theme class — this must run AFTER inject_css
+# Apply dark theme class reliably
 is_dark = st.session_state.theme == "dark"
-st.html(f"""
-<script>
-  if ({str(is_dark).lower()}) {{
-    document.body.classList.add("khair-dark");
-  }} else {{
-    document.body.classList.remove("khair-dark");
-  }}
-</script>
-""")
 if is_dark:
     st.html('<style>body, html, .stApp, [data-testid="stAppViewContainer"] { background:#060D1F !important; color:#E4ECF7 !important; }</style>')
+st.html(f"""
+<script>
+  const isDark = {str(is_dark).lower()};
+  const apply = () => {{
+    if (isDark) document.body.classList.add("khair-dark");
+    else document.body.classList.remove("khair-dark");
+  }};
+  apply();
+  setTimeout(apply, 100);
+  setTimeout(apply, 500);
+</script>
+""")
 
 # Load data
 if "sheet_data" not in st.session_state:
@@ -1342,9 +1361,7 @@ gold_cost = sum(p["Cost"] for p in positions)
 gold_value = sum(p["Value"] for p in positions)
 gold_pct = gold_pnl / gold_cost * 100 if gold_cost else 0
 
-# Extra gold metrics
 gold_weight_total = sum(p["Weight"] for p in positions) if positions else 0
-# Weighted avg live vs avg purchase spread
 if positions:
     total_weight = sum(p["Weight"] for p in positions)
     avg_live = sum(p["Rate"] * p["Weight"] for p in positions) / total_weight if total_weight else 0
@@ -1815,7 +1832,7 @@ elif page == "ledger":
         """)
 
 # ═══════════════════════════════════════════════════════════════
-# GOLD — half-width hero + 2 extra tiles
+# GOLD — compact hero + extra tiles
 # ═══════════════════════════════════════════════════════════════
 elif page == "gold":
     st.html(f"""
@@ -1838,31 +1855,31 @@ elif page == "gold":
         badge_cls = "gain" if is_gain else "loss"
         arrow = "▲" if is_gain else "▼"
 
-        # Top row: half P/L + half two new tiles
+        # Compact row: half P/L + two extra tiles
         st.html(f"""
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px">
-          <div class="khair-gold-hero {hero_cls}" style="margin-bottom:0;grid-template-columns:1fr;padding:20px">
+          <div class="khair-gold-hero {hero_cls}" style="margin-bottom:0;grid-template-columns:1fr;padding:16px;min-height:170px">
             <div>
               <div class="gh-label">Total P/L</div>
-              <div class="gh-value" style="font-size:28px">{"+BHD" if is_gain else "-BHD"} {abs(total_pnl):,.2f}</div>
+              <div class="gh-value" style="font-size:26px">{"+BHD" if is_gain else "-BHD"} {abs(total_pnl):,.2f}</div>
               <div class="gh-sub">{total_pct:+.2f}% vs purchase cost</div>
             </div>
-            <div class="gh-right" style="margin-top:14px;align-items:flex-start">
-              <span class="khair-pl-badge {badge_cls}">
-                <span class="arrow">{arrow}</span>
+            <div class="gh-right" style="margin-top:10px;align-items:flex-start">
+              <span class="khair-pl-badge {badge_cls}" style="padding:6px 12px;font-size:12px">
+                <span class="arrow" style="font-size:14px">{arrow}</span>
                 {"PROFIT" if is_gain else "LOSS"}
               </span>
             </div>
           </div>
           <div style="display:grid;grid-template-columns:1fr;gap:10px">
-            <div class="khair-kpi" style="padding:16px">
+            <div class="khair-kpi" style="padding:14px">
               <div class="head"><div class="label">Total gold weight</div><div class="ic">⚖</div></div>
-              <div class="value" style="font-size:22px"><span>{gold_weight_total:g}</span><span class="cur">grams</span></div>
+              <div class="value" style="font-size:20px"><span>{gold_weight_total:g}</span><span class="cur">grams</span></div>
               <div class="hint">Across {len(positions)} holdings</div>
             </div>
-            <div class="khair-kpi {'success' if spread >= 0 else 'danger'}" style="padding:16px">
+            <div class="khair-kpi {'success' if spread >= 0 else 'danger'}" style="padding:14px">
               <div class="head"><div class="label">Live vs buy spread</div><div class="ic">⇅</div></div>
-              <div class="value" style="font-size:22px"><span>{"+" if spread >= 0 else "−"}BHD {abs(spread):,.2f}</span></div>
+              <div class="value" style="font-size:20px"><span>{"+" if spread >= 0 else "−"}BHD {abs(spread):,.2f}</span></div>
               <div class="hint">Per gram · weighted avg</div>
             </div>
           </div>
@@ -2076,7 +2093,7 @@ elif page == "reminders":
         st.html("""
         <div class="khair-card" style="margin-bottom:14px">
           <h3>WhatsApp image card</h3>
-          <div class="sub">A bright, branded PNG with all the details — download and share in WhatsApp</div>
+          <div class="sub">A bright, branded PNG with all details — download and share in WhatsApp</div>
         </div>
         """)
         img_bytes = make_whatsapp_image(
@@ -2091,7 +2108,7 @@ elif page == "reminders":
             type="primary",
             use_container_width=True,
         )
-        st.caption("Open WhatsApp → attach this image to your group. Or use the Share button if your browser supports it.")
+        st.caption("Open WhatsApp → attach this image to your group.")
 
     with tab_email:
         if not data["has_email_column"]:
