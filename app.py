@@ -1,6 +1,6 @@
 """
 Khair · Group Fund Dashboard
-Single-file Streamlit app — Mobile responsive, single trend chart, reminder quick-view tiles
+Single-file Streamlit app
 """
 from __future__ import annotations
 
@@ -74,10 +74,22 @@ def cell_number(value):
 
 
 def normalize_status(val) -> str:
+    """Interpret any active/inactive signal → 'Active' or 'Inactive'.
+    Y, 1, yes, active, true, t, a  → Active
+    N, 0, no, inactive, false, f, i → Inactive
+    Empty → Active (default)
+    """
     if val is None:
         return "Active"
     s = str(val).strip().lower()
-    if s in {"inactive", "no", "n", "0", "false", "left", "removed", "exited", "paused"}:
+    if s == "":
+        return "Active"
+    if s in {"1", "1.0", "1.00", "y", "yes", "active", "true", "t", "a"}:
+        return "Active"
+    if s in {"0", "0.0", "0.00", "n", "no", "inactive", "false", "f", "i",
+             "left", "removed", "exited", "paused"}:
+        return "Inactive"
+    if s.startswith("i") or s.startswith("n"):
         return "Inactive"
     return "Active"
 
@@ -102,7 +114,7 @@ def parse_sheet(text):
     phone_idx = next((i for i, c in enumerate(header) if re.search(r"phone|whats.?app|mobile|contact", c, re.I)), None)
     email_idx = next((i for i, c in enumerate(header) if re.search(r"e.?mail", c, re.I)), None)
     status_idx = next(
-        (i for i, c in enumerate(header) if re.search(r"status|active|membership", c, re.I)),
+        (i for i, c in enumerate(header) if re.search(r"status|active|membership|flag", c, re.I)),
         None,
     )
 
@@ -482,14 +494,14 @@ def fetch_gold():
 
 
 # ═══════════════════════════════════════════════════════════════
-# CSS
+# CSS — brighter canvas, reduced purple glow, last-update stamp
 # ═══════════════════════════════════════════════════════════════
 def inject_css():
     st.html("""
     <style>
     :root {
-      --canvas:#F4F6FB; --surface:#FFFFFF; --surface-2:#EEF1F8; --surface-3:#E4E9F4;
-      --ink:#0C1220; --muted:#5A6480; --dim:#8A94AC; --border:#DCE3EF;
+      --canvas:#F7F9FC; --surface:#FFFFFF; --surface-2:#EFF3F9; --surface-3:#E6ECF4;
+      --ink:#0C1220; --muted:#5A6480; --dim:#8A94AC; --border:#DDE3EC;
       --primary:#B3122F; --primary-bright:#E11D48; --primary-soft:#FBE9EC; --primary-ink:#FFFFFF;
       --success:#059669; --success-soft:#DCFCE7;
       --danger:#DC2626; --danger-soft:#FEE2E2;
@@ -501,7 +513,7 @@ def inject_css():
       --radius: 16px;
       --ease: cubic-bezier(.2,.8,.2,1);
       --ease-soft: cubic-bezier(.4,0,.2,1);
-      --grid: rgba(15,20,25,.03);
+      --grid: rgba(15,20,25,.025);
     }
     body.khair-dark {
       --canvas:#060D1F; --surface:#0B1730; --surface-2:#122142; --surface-3:#1A2C54;
@@ -624,9 +636,15 @@ def inject_css():
       content:""; position:fixed; top:-300px; left:50%; transform:translateX(-50%);
       width:900px; height:700px; z-index:0; pointer-events:none;
       background:
+        radial-gradient(ellipse at center, rgba(30,80,180,.12) 0%, transparent 60%),
+        radial-gradient(ellipse at center, rgba(244,63,94,.07) 0%, transparent 60%);
+      opacity:.6; animation:breathe 8s ease-in-out infinite;
+    }
+    body.khair-dark [data-testid="stAppViewContainer"]::after {
+      background:
         radial-gradient(ellipse at center, rgba(30,80,180,.35) 0%, transparent 60%),
         radial-gradient(ellipse at center, rgba(244,63,94,.15) 0%, transparent 60%);
-      opacity:.55; animation:breathe 8s ease-in-out infinite;
+      opacity:.55;
     }
     @keyframes breathe { 0%,100% { opacity:.4; } 50% { opacity:.75; } }
     @keyframes fadeUp { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
@@ -791,6 +809,22 @@ def inject_css():
       background: linear-gradient(180deg, var(--primary-bright), var(--primary));
     }
 
+    /* ═══ LAST UPDATE STAMP ═══ */
+    .khair-stamp {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 7px 13px; border-radius: 999px;
+      background: var(--surface); border: 1px solid var(--border);
+      font-size: 12px; color: var(--muted);
+      animation: fadeUp .5s var(--ease) both;
+      white-space: nowrap;
+    }
+    .khair-stamp .dot {
+      width: 6px; height: 6px; border-radius: 50%; background: var(--success);
+      animation: pulse 2s ease-in-out infinite;
+    }
+    .khair-stamp strong { color: var(--ink); font-weight: 700; }
+    .khair-stamp .date { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+
     .khair-kpi-row {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -881,7 +915,6 @@ def inject_css():
     .khair-card h3 { margin: 0 0 4px; font-size: 14.5px; font-weight: 650; color: var(--ink); }
     .khair-card .sub { color: var(--muted); font-size: 12px; margin-bottom: 14px; }
 
-    /* ═══ COMPACT INLINE PROGRESS ═══ */
     .khair-mini-progress {
       background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
       padding: 12px 14px; box-shadow: var(--shadow-sm);
@@ -1010,7 +1043,6 @@ def inject_css():
       box-shadow: 0 0 6px rgba(239,68,68,.5);
     }
 
-    /* ═══ GOLD ═══ */
     .khair-pl-badge {
       display: inline-flex; align-items: center; gap: 6px;
       padding: 5px 10px; border-radius: 999px;
@@ -1071,7 +1103,6 @@ def inject_css():
     .khair-gold-item .g-value { font-size: 16px; font-weight: 700; margin-top: 4px; color: var(--ink); }
     .khair-gold-item .g-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
 
-    /* ═══ MONTH-BY-MONTH ═══ */
     .khair-month-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
@@ -1200,7 +1231,6 @@ def inject_css():
     }
     .khair-month-tile .mt-metrics strong { color: var(--ink); }
 
-    /* ═══ DIALOG ═══ */
     [data-testid="stDialog"] { z-index: 1000; }
     [data-testid="stDialog"]::before {
       content: ""; position: fixed; inset: 0;
@@ -1240,7 +1270,6 @@ def inject_css():
       opacity: 0;
     }
 
-    /* ═══ QUICK-VIEW SPECIFIC (Reminder) ═══ */
     .khair-quick-tiles {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1265,7 +1294,6 @@ def inject_css():
       white-space: nowrap;
     }
 
-    /* ═══ RESPONSIVE — TABLET ═══ */
     @media (max-width: 960px) {
       .khair-kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 16px 0 14px; }
       .khair-quick-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
@@ -1284,7 +1312,6 @@ def inject_css():
       .khair-mini-ring span { font-size: 12px; }
     }
 
-    /* ═══ RESPONSIVE — MOBILE ═══ */
     @media (max-width: 640px) {
       .block-container {
         padding-left: .5rem !important;
@@ -1389,7 +1416,6 @@ def inject_css():
       }
     }
 
-    /* ═══ RESPONSIVE — SMALL MOBILE ═══ */
     @media (max-width: 380px) {
       .khair-kpi-row { grid-template-columns: 1fr; gap: 8px; }
       .khair-quick-tiles { grid-template-columns: 1fr; gap: 8px; }
@@ -1423,6 +1449,8 @@ if "selected_member" not in st.session_state:
     st.session_state.selected_member = None
 if "selected_month_popup" not in st.session_state:
     st.session_state.selected_month_popup = None
+if "last_refresh_ts" not in st.session_state:
+    st.session_state.last_refresh_ts = None
 
 qp = st.query_params
 if "page" in qp and qp["page"] in {"dashboard", "members", "ledger", "gold", "reminders", "reports"}:
@@ -1444,6 +1472,17 @@ if "view_member" in qp:
 
 if "view_month" in qp:
     st.session_state.selected_month_popup = qp["view_month"]
+    current_page = qp.get("page", st.session_state.page)
+    st.query_params.clear()
+    st.query_params["page"] = current_page
+    st.rerun()
+
+# Handle manual refresh — clear cache, reset timestamp
+if "refresh" in qp:
+    st.cache_data.clear()
+    st.session_state.pop("sheet_data", None)
+    st.session_state.pop("gold_data", None)
+    st.session_state.last_refresh_ts = datetime.now().astimezone()
     current_page = qp.get("page", st.session_state.page)
     st.query_params.clear()
     st.query_params["page"] = current_page
@@ -1471,6 +1510,7 @@ if "sheet_data" not in st.session_state:
     try:
         st.session_state.sheet_data = fetch_sheet()
         st.session_state.sheet_error = None
+        st.session_state.last_refresh_ts = st.session_state.sheet_data.get("loaded_at")
     except Exception as e:
         st.session_state.sheet_data = None
         st.session_state.sheet_error = str(e)
@@ -1509,7 +1549,7 @@ def render_topbar():
       <div class="khair-nav">{nav_html}</div>
       <div class="khair-top-right">
         <span class="khair-pill"><span class="khair-live-dot"></span> Live · {live_month}</span>
-        <a class="khair-btn" href="?page={current}" onclick="window.location.reload();return false;">↻ Refresh</a>
+        <a class="khair-btn" href="?page={current}&refresh=1">↻ Refresh</a>
         <a class="khair-btn primary" href="?page=reminders">↗ Share</a>
       </div>
     </div>
@@ -1574,9 +1614,8 @@ for idx, row in members.iterrows():
         })
 pending.sort(key=lambda d: (-d["Unpaid months"], d["Name"].lower()))
 
-
 # ═══════════════════════════════════════════════════════════════
-# MONTH-BY-MONTH
+# MONTH-BY-MONTH GRID
 # ═══════════════════════════════════════════════════════════════
 def render_month_grid(row, months_list):
     cells = ""
@@ -1788,10 +1827,26 @@ page = st.session_state.page
 # ═══════════════════════════════════════════════════════════════
 if page == "dashboard":
     render_ticker()
+    # last update timestamp
+    last_ts = st.session_state.last_refresh_ts or data.get("loaded_at")
+    if last_ts:
+        formatted = last_ts.strftime("%d %b %Y · %H:%M")
+    else:
+        formatted = "unknown"
+
     st.html(f"""
-    <div class="khair-eyebrow">Group Fund · {month_label(selected_month)}</div>
-    <h1 class="khair-title">Dashboard</h1>
-    <p class="khair-sub">Connected · refreshed {data['loaded_at']:%d %b %Y at %H:%M}</p>
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:8px">
+      <div>
+        <div class="khair-eyebrow">Group Fund · {month_label(selected_month)}</div>
+        <h1 class="khair-title">Dashboard</h1>
+        <p class="khair-sub">Connected · refreshed {data['loaded_at']:%d %b %Y at %H:%M}</p>
+      </div>
+      <div class="khair-stamp" title="Last update timestamp">
+        <span class="dot"></span>
+        <span>Last update</span>
+        <strong class="date">{formatted}</strong>
+      </div>
+    </div>
     """)
 
     inactive_count = total - active_total
@@ -2225,7 +2280,7 @@ elif page == "gold":
         st.caption("Approximate 5-year trend anchored to current live rate")
 
 # ═══════════════════════════════════════════════════════════════
-# REMINDERS — Quick view with responsive tiles
+# REMINDERS
 # ═══════════════════════════════════════════════════════════════
 elif page == "reminders":
     st.html(f"""
@@ -2272,7 +2327,6 @@ elif page == "reminders":
             is_active = row["Status"] == "Active"
             dot_cls = "active" if is_active else "inactive"
 
-            # ═══ Quick view — responsive tiles ═══
             st.html('<div class="khair-section-heading">Quick view</div>')
             st.html(f"""
             <div class="khair-quick-head">
