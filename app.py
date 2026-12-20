@@ -1,8 +1,6 @@
 """
 Khair · Group Fund Dashboard
-Single-file Streamlit app — Light default, Dark toggle,
-Animated popups with faded backdrop, Gold 5-year trend,
-WhatsApp image generator, Professional PDF reports
+Single-file Streamlit app
 """
 from __future__ import annotations
 
@@ -294,24 +292,29 @@ class KhairReport(FPDF):
         self.rect(0, 0, 210, 34, "F")
         self.set_fill_color(*CHERRY_BRIGHT)
         self.rect(0, 34, 210, 1.6, "F")
+
         self.set_fill_color(*CHERRY_BRIGHT)
         self.rect(14, 9, 9, 9, "F")
         self.set_text_color(*WHITE)
         self.set_font("Helvetica", "B", 11)
         self.set_xy(14, 10)
         self.cell(9, 7, "K", align="C")
+
         self.set_xy(26, 9)
         self.set_font("Helvetica", "B", 9)
         self.set_text_color(180, 195, 220)
-        self.cell(0, 4, "KHAIR  /  GROUP FUND", ln=2)
+        self.cell(0, 4, "KHAIR  /  GROUP FUND")
+
         self.set_xy(26, 15)
         self.set_font("Helvetica", "B", 15)
         self.set_text_color(*WHITE)
-        self.cell(0, 8, self.report_title, ln=2)
+        self.cell(0, 8, self.report_title)
+
         self.set_xy(14, 25)
         self.set_font("Helvetica", "", 8.5)
         self.set_text_color(180, 195, 220)
-        self.cell(0, 4, f"{self.report_subtitle}  ·  Generated {datetime.now():%d %b %Y, %H:%M}", ln=0)
+        self.cell(0, 4, f"{self.report_subtitle}  ·  Generated {datetime.now():%d %b %Y, %H:%M}")
+
         self.set_xy(14, 42)
 
     def footer(self):
@@ -329,17 +332,17 @@ class KhairReport(FPDF):
         for i, (label, value, accent) in enumerate(items):
             x = 14 + i * (w + gap)
             self.set_fill_color(*NAVY_SOFT)
-            self.rounded_rect(x, y, w, 22, 3, 3, style="F")
+            self.rect(x, y, w, 22, "F")
             self.set_fill_color(*accent)
-            self.rounded_rect(x, y, 2.2, 22, 1, 1, style="F")
+            self.rect(x, y, 2.2, 22, "F")
             self.set_text_color(180, 195, 220)
             self.set_font("Helvetica", "B", 7)
             self.set_xy(x + 6, y + 4)
-            self.cell(w - 8, 4, label.upper(), ln=0)
+            self.cell(w - 8, 4, label.upper())
             self.set_text_color(*WHITE)
             self.set_font("Helvetica", "B", 14)
             self.set_xy(x + 6, y + 9)
-            self.cell(w - 8, 9, str(value), ln=0)
+            self.cell(w - 8, 9, str(value))
         self.set_xy(14, y + 28)
 
     def section_title(self, title):
@@ -351,7 +354,7 @@ class KhairReport(FPDF):
         self.set_xy(19, y)
         self.set_text_color(*CHERRY)
         self.set_font("Helvetica", "B", 12)
-        self.cell(0, 7, title, ln=2)
+        self.cell(0, 7, title)
         self.set_y(y + 10)
 
     def table(self, headers, rows, col_widths=None, align=None):
@@ -1049,13 +1052,9 @@ def inject_css():
     .khair-month-tile .mt-metrics strong { color: var(--ink); }
 
     /* ═══ POPUP BACKDROP + MODAL ═══ */
-    [data-testid="stDialog"] {
-      z-index: 1000;
-    }
+    [data-testid="stDialog"] { z-index: 1000; }
     [data-testid="stDialog"]::before {
-      content: "";
-      position: fixed;
-      inset: 0;
+      content: ""; position: fixed; inset: 0;
       background: rgba(2, 8, 24, .78);
       backdrop-filter: blur(10px) saturate(140%);
       z-index: -1;
@@ -1083,9 +1082,7 @@ def inject_css():
       color: var(--primary-bright) !important;
     }
     [data-testid="stDialog"] ~ div,
-    [data-testid="stDialog"] ~ iframe {
-      z-index: 999 !important;
-    }
+    [data-testid="stDialog"] ~ iframe { z-index: 999 !important; }
     body:has([data-testid="stDialog"]) [data-testid="stAppViewContainer"] {
       filter: brightness(.7) saturate(.85);
       transition: filter .3s var(--ease);
