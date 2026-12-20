@@ -1,7 +1,8 @@
 """
 Khair · Group Fund Dashboard
 Single-file Streamlit app — Light default, Dark toggle,
-Active/Inactive status dots, Elegant animations, Professional PDF
+Status chips, Elegant animations, Professional PDF,
+Clickable member popup, Fixed ledger & gold highlights
 """
 from __future__ import annotations
 
@@ -35,7 +36,6 @@ CACHE_TTL = 300
 MONTH_RE = re.compile(r"^[A-Za-z]{3}-\d{2}$")
 MONEY_RE = re.compile(r"^[+-]?(?:\d[\d,]*\.?\d*|\.\d+)$")
 
-# Theme colours
 NAVY_DARK = (6, 13, 31)
 NAVY_SURFACE = (11, 23, 48)
 NAVY_SOFT = (18, 33, 66)
@@ -132,8 +132,13 @@ def parse_sheet(text):
     if not members:
         raise ValueError("The sheet has month headers but no member rows.")
 
-    active_members = [m for m in members if m["Status"] == "Active"] or members
-    amounts = [m[month] for m in active_members for month in months if m[month] > 0]
+    df = pd.DataFrame(members)
+    if "Status" not in df.columns:
+        df["Status"] = "Active"
+    df["Status"] = df["Status"].fillna("Active").replace("", "Active")
+
+    active_rows = df[df["Status"] == "Active"] if (df["Status"] == "Active").any() else df
+    amounts = [v for col in months for v in active_rows[col].tolist() if v > 0]
     monthly_fee = float(pd.Series(amounts).median()) if amounts else 10.0
 
     ledger = {}
@@ -160,17 +165,18 @@ def parse_sheet(text):
 
     monthly = []
     for month in months:
-        collected = sum(m[month] for m in members)
-        active_count = sum(1 for m in members if m["Status"] == "Active")
+        collected = float(df[month].sum())
+        active_count = int((df["Status"] == "Active").sum())
+        paid_count = int((df[month] > 0).sum())
         monthly.append({
             "Month": month,
             "Collected (BHD)": collected,
-            "Paid members": sum(m[month] > 0 for m in members),
+            "Paid members": paid_count,
             "Expected (BHD)": active_count * monthly_fee,
         })
 
     return {
-        "members": pd.DataFrame(members),
+        "members": df,
         "months": months,
         "monthly": pd.DataFrame(monthly),
         "ledger": ledger,
@@ -262,7 +268,7 @@ def normalize_phone(v):
 
 
 # ═══════════════════════════════════════════════════════════════
-# PROFESSIONAL PDF REPORT TEMPLATE
+# PDF REPORT
 # ═══════════════════════════════════════════════════════════════
 def _clean_pdf_cell(v):
     if v is None:
@@ -461,7 +467,7 @@ def fetch_gold():
 
 
 # ═══════════════════════════════════════════════════════════════
-# CSS — design + status dots + elegant animations
+# CSS — with enhanced animations, popup, status chips
 # ═══════════════════════════════════════════════════════════════
 def inject_css():
     st.html("""
@@ -495,12 +501,9 @@ def inject_css():
       --glow: 0 0 24px rgba(244,63,94,.35);
       --grid: rgba(100,140,220,.05);
     }
-
-    /* Smooth theme transition */
     html, body, .stApp, [data-testid="stAppViewContainer"] {
       transition: background-color .35s var(--ease), color .35s var(--ease);
     }
-
     html, body, .stApp, [data-testid="stAppViewContainer"],
     [data-testid="stAppViewContainer"] > .main,
     [data-testid="stHeader"], [data-testid="stToolbar"] {
@@ -513,7 +516,6 @@ def inject_css():
       padding-left: 1rem !important; padding-right: 1rem !important;
       max-width: 1280px !important;
     }
-    /* Tables */
     [data-testid="stDataFrame"], [data-testid="stDataFrame"] *,
     [data-testid="stDataFrameResizable"], [data-testid="stDataFrame"] canvas {
       background: var(--surface) !important; color: var(--ink) !important;
@@ -526,7 +528,6 @@ def inject_css():
       background: var(--surface-2) !important; color: var(--muted) !important;
       border-bottom: 1px solid var(--border) !important;
     }
-    /* Inputs */
     .stTextInput input, .stTextArea textarea, .stNumberInput input,
     .stSelectbox [data-baseweb="select"] > div, .stMultiSelect [data-baseweb="select"] > div,
     [data-baseweb="input"], [data-baseweb="textarea"], [data-baseweb="select"] > div {
@@ -564,8 +565,6 @@ def inject_css():
       background: var(--surface-2) !important; border-radius: 10px; padding: 10px;
     }
     [data-testid="stMetricLabel"], [data-testid="stMetricValue"] { color: var(--ink) !important; }
-
-    /* Buttons */
     .stButton > button {
       background: var(--surface) !important; color: var(--ink) !important;
       border: 1px solid var(--border) !important; border-radius: 9px !important;
@@ -584,27 +583,15 @@ def inject_css():
       box-shadow: var(--glow) !important;
       position: relative; overflow: hidden;
     }
-    .stButton > button[kind="primary"]::after {
-      content: ""; position: absolute; top: 0; left: -100%; width: 60%; height: 100%;
-      background: linear-gradient(90deg, transparent, rgba(255,255,255,.35), transparent);
-      animation: shimmer 3.2s ease-in-out infinite;
-    }
     .stDownloadButton > button {
       background: var(--surface) !important; color: var(--ink) !important;
       border: 1px solid var(--border) !important; border-radius: 9px !important;
-      transition: all .25s var(--ease) !important;
-    }
-    .stDownloadButton > button:hover {
-      border-color: var(--primary-bright) !important; color: var(--primary-bright) !important;
-      transform: translateY(-1px);
     }
     .stLinkButton a {
       background: var(--surface) !important; color: var(--ink) !important;
       border: 1px solid var(--border) !important; border-radius: 9px !important;
       padding: 7px 13px !important;
     }
-
-    /* Grid background */
     [data-testid="stAppViewContainer"]::before {
       content:""; position:fixed; inset:0; z-index:0; pointer-events:none;
       background-image:
@@ -632,21 +619,30 @@ def inject_css():
       0%,100% { box-shadow: 0 0 0 0 var(--success); }
       50% { box-shadow: 0 0 0 5px transparent; }
     }
-    @keyframes pulseDot {
-      0%,100% { transform: scale(1); opacity: 1; }
-      50% { transform: scale(1.35); opacity: .6; }
-    }
-    @keyframes ringPulse {
-      0% { box-shadow: 0 0 0 0 rgba(244,63,94,.5); }
-      70% { box-shadow: 0 0 0 14px rgba(244,63,94,0); }
-      100% { box-shadow: 0 0 0 0 rgba(244,63,94,0); }
+    @keyframes pulseRed {
+      0%,100% { box-shadow: 0 0 0 0 var(--danger); }
+      50% { box-shadow: 0 0 0 6px transparent; }
     }
     @keyframes gradientShift {
       0%,100% { background-position: 0% 50%; }
       50% { background-position: 100% 50%; }
     }
-
-    /* Hero / topbar */
+    @keyframes glowGreen {
+      0%,100% { box-shadow: 0 0 8px rgba(5,150,105,.4), 0 0 20px rgba(5,150,105,.2); }
+      50% { box-shadow: 0 0 16px rgba(5,150,105,.65), 0 0 32px rgba(5,150,105,.35); }
+    }
+    @keyframes glowRed {
+      0%,100% { box-shadow: 0 0 8px rgba(220,38,38,.4), 0 0 20px rgba(220,38,38,.2); }
+      50% { box-shadow: 0 0 16px rgba(220,38,38,.65), 0 0 32px rgba(220,38,38,.35); }
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(.94) translateY(14px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @keyframes arrowBob {
+      0%,100% { transform: translateY(0); }
+      50% { transform: translateY(-3px); }
+    }
     .khair-hero {
       display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
       padding: 12px 24px; margin: 0 -1rem 20px;
@@ -665,7 +661,6 @@ def inject_css():
     }
     .khair-brand:hover .khair-brand-mark { transform: rotate(-8deg) scale(1.05); }
     .khair-brand .ar { font-size: 12px; color: var(--muted); margin-left: 2px; }
-
     .khair-nav { display: flex; gap: 2px; margin-left: 8px; flex-wrap: wrap; }
     .khair-nav a {
       position: relative; padding: 8px 13px; border-radius: 8px; font-size: 13.5px;
@@ -680,15 +675,12 @@ def inject_css():
     .khair-nav a:hover { color: var(--ink); }
     .khair-nav a:hover::after { transform: scaleX(1); }
     .khair-nav a.active { color: var(--primary-bright); font-weight: 600; background: var(--primary-soft); }
-
     .khair-top-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
     .khair-pill {
       display: inline-flex; align-items: center; gap: 7px; padding: 6px 11px;
       border-radius: 999px; background: var(--surface); border: 1px solid var(--border);
       font-size: 12px; color: var(--muted);
-      transition: border-color .25s var(--ease);
     }
-    .khair-pill:hover { border-color: var(--primary-bright); }
     .khair-live-dot {
       width: 7px; height: 7px; border-radius: 50%; background: var(--success);
       animation: pulse 2s ease-in-out infinite;
@@ -706,11 +698,8 @@ def inject_css():
     .khair-btn.primary {
       background: linear-gradient(135deg, var(--primary-bright), var(--primary));
       border-color: var(--primary); color: #fff; box-shadow: var(--glow);
-      position: relative; overflow: hidden;
     }
-    .khair-btn.primary:hover { filter: brightness(1.1); }
     .khair-btn.icon { padding: 8px; }
-
     .khair-eyebrow {
       font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase;
       color: var(--primary-bright); margin-bottom: 6px;
@@ -724,7 +713,17 @@ def inject_css():
     }
     .khair-sub { margin: 6px 0 0; color: var(--muted); font-size: 13.5px; animation: fadeUp .5s var(--ease) both; }
 
-    /* KPI row */
+    .khair-section-heading {
+      font-size: 18px; font-weight: 700; letter-spacing: -.3px;
+      color: var(--ink); margin: 20px 0 12px;
+      display: flex; align-items: center; gap: 10px;
+      animation: fadeUp .45s var(--ease) both;
+    }
+    .khair-section-heading::before {
+      content: ""; width: 4px; height: 18px; border-radius: 2px;
+      background: linear-gradient(180deg, var(--primary-bright), var(--primary));
+    }
+
     .khair-kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 22px 0 18px; }
     .khair-kpi {
       background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
@@ -756,9 +755,8 @@ def inject_css():
     .khair-kpi .value {
       font-size: 28px; font-weight: 700; letter-spacing: -.7px; line-height: 1.1;
       font-variant-numeric: tabular-nums; display: flex; align-items: baseline; gap: 5px;
-      color: var(--ink); transition: transform .3s var(--ease);
+      color: var(--ink);
     }
-    .khair-kpi:hover .value { transform: scale(1.02); }
     .khair-kpi .value .cur { font-size: 12px; font-weight: 600; color: var(--muted); letter-spacing: .04em; }
     .khair-kpi .hint { font-size: 12px; color: var(--muted); margin-top: 8px; }
     .khair-kpi.primary {
@@ -788,6 +786,8 @@ def inject_css():
     .khair-kpi.danger .ic { background: var(--danger-soft); color: var(--danger); }
     .khair-kpi.warn .value { color: var(--warn); }
     .khair-kpi.warn .ic { background: var(--warn-soft); color: var(--warn); }
+    .khair-kpi.success .value { color: var(--success); }
+    .khair-kpi.success .ic { background: var(--success-soft); color: var(--success); }
 
     .khair-grid-2 { display: grid; grid-template-columns: 1.6fr 1fr; gap: 16px; margin-bottom: 16px; }
     .khair-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 16px; }
@@ -810,7 +810,6 @@ def inject_css():
       width: 120px; height: 120px; border-radius: 50%; flex-shrink: 0; position: relative;
       background: conic-gradient(var(--primary-bright) var(--p, 0%), var(--surface-2) 0);
       box-shadow: var(--glow);
-      animation: ringPulse 2.6s var(--ease-soft) infinite;
     }
     .khair-ring::before { content:""; position: absolute; inset: 10px; border-radius: 50%; background: var(--surface); }
     .khair-ring span {
@@ -837,6 +836,7 @@ def inject_css():
       transition: all .25s var(--ease); color: var(--ink);
       animation: fadeUp .45s var(--ease) both;
       animation-delay: calc(var(--i, 0) * 55ms);
+      cursor: pointer;
     }
     .khair-list-row:hover {
       background: color-mix(in srgb, var(--primary-bright) 12%, var(--surface-2));
@@ -849,41 +849,84 @@ def inject_css():
       display: grid; place-items: center; font-size: 11.5px; font-weight: 700; color: var(--muted);
     }
     .khair-list-row.top .khair-rank { background: rgba(244,63,94,.2); color: var(--primary-bright); }
-    .khair-list-row .name { font-weight: 600; color: var(--ink); display: flex; align-items: center; gap: 8px; }
+    .khair-list-row .name { font-weight: 600; color: var(--ink); }
     .khair-list-row .months { font-size: 11.5px; color: var(--muted); margin-top: 1px; }
     .khair-badge { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; }
     .khair-badge.danger { background: var(--danger-soft); color: var(--danger); }
     .khair-badge.warn { background: var(--warn-soft); color: var(--warn); }
+    .khair-badge.ok { background: var(--success-soft); color: var(--success); }
     .khair-amount { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); }
 
-    /* ═══ STATUS DOTS ═══ */
-    .khair-dot {
-      display: inline-block; width: 9px; height: 9px; border-radius: 50%;
-      flex-shrink: 0; position: relative;
-    }
-    .khair-dot.active {
-      background: #22C55E;
-      box-shadow: 0 0 0 0 rgba(34,197,94,.55), 0 0 8px rgba(34,197,94,.6);
-      animation: pulse 2.2s var(--ease-soft) infinite;
-    }
-    .khair-dot.inactive {
-      background: #EF4444;
-      box-shadow: 0 0 6px rgba(239,68,68,.5);
-    }
-    .khair-dot.active::after {
-      content: ""; position: absolute; inset: -3px; border-radius: 50%;
-      border: 1.5px solid rgba(34,197,94,.5);
-      animation: pulseDot 2.2s var(--ease-soft) infinite;
-    }
+    /* Status chips */
     .khair-status-chip {
-      display: inline-flex; align-items: center; gap: 6px;
-      font-size: 11px; font-weight: 600;
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 11px; font-weight: 700;
       padding: 3px 9px; border-radius: 999px;
       border: 1px solid var(--border);
-      background: var(--surface-2);
+      transition: all .2s var(--ease);
     }
-    .khair-status-chip.active { color: #16A34A; border-color: rgba(34,197,94,.3); }
-    .khair-status-chip.inactive { color: #DC2626; border-color: rgba(239,68,68,.3); }
+    .khair-status-chip.active {
+      background: var(--success-soft); color: var(--success);
+      border-color: rgba(34,197,94,.35);
+    }
+    .khair-status-chip.inactive {
+      background: var(--danger-soft); color: var(--danger);
+      border-color: rgba(239,68,68,.35);
+    }
+    .khair-status-chip:hover { transform: translateY(-1px); }
+
+    /* Gold P/L hero badge — animated */
+    .khair-pl-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 8px 14px; border-radius: 999px;
+      font-weight: 700; font-size: 14px;
+      letter-spacing: .01em;
+    }
+    .khair-pl-badge.gain {
+      background: linear-gradient(135deg, #059669 0%, #10B981 100%);
+      color: #fff;
+      animation: glowGreen 2.5s ease-in-out infinite;
+    }
+    .khair-pl-badge.loss {
+      background: linear-gradient(135deg, #B91C1C 0%, #EF4444 100%);
+      color: #fff;
+      animation: glowRed 2.5s ease-in-out infinite;
+    }
+    .khair-pl-badge .arrow {
+      display: inline-block; animation: arrowBob 1.8s ease-in-out infinite;
+      font-size: 16px;
+    }
+
+    .khair-gold-hero {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 22px; box-shadow: var(--shadow-md); margin-bottom: 16px;
+      display: grid; grid-template-columns: 1.4fr 1fr; gap: 20px;
+      align-items: center;
+      animation: fadeUp .55s var(--ease) both;
+      position: relative; overflow: hidden;
+    }
+    .khair-gold-hero.gain {
+      border-color: rgba(5,150,105,.35);
+      background: linear-gradient(135deg, color-mix(in srgb, var(--success) 8%, var(--surface)) 0%, var(--surface) 100%);
+    }
+    .khair-gold-hero.loss {
+      border-color: rgba(220,38,38,.35);
+      background: linear-gradient(135deg, color-mix(in srgb, var(--danger) 8%, var(--surface)) 0%, var(--surface) 100%);
+    }
+    .khair-gold-hero .gh-label {
+      font-size: 11px; font-weight: 600; letter-spacing: .12em;
+      text-transform: uppercase; color: var(--muted); margin-bottom: 4px;
+    }
+    .khair-gold-hero .gh-value {
+      font-size: 32px; font-weight: 800; letter-spacing: -.8px;
+      color: var(--ink); font-variant-numeric: tabular-nums;
+    }
+    .khair-gold-hero .gh-sub {
+      font-size: 13px; color: var(--muted); margin-top: 4px;
+    }
+    .khair-gold-hero .gh-right {
+      display: flex; flex-direction: column; align-items: flex-end; gap: 6px;
+    }
 
     .khair-gold-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
     .khair-gold-item {
@@ -919,7 +962,6 @@ def inject_css():
     .khair-month-cell.paid { background: var(--success-soft); border-color: rgba(52,211,153,.3); color: var(--success); }
     .khair-month-cell.pending { background: var(--danger-soft); border-color: rgba(248,113,113,.3); color: var(--danger); }
 
-    /* Report tiles */
     .khair-report-tile {
       background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
       padding: 20px; box-shadow: var(--shadow-sm); display: flex; flex-direction: column; gap: 10px;
@@ -940,22 +982,23 @@ def inject_css():
     .khair-report-tile .t-title { font-size: 15px; font-weight: 650; color: var(--ink); }
     .khair-report-tile .t-desc { font-size: 12.5px; color: var(--muted); flex: 1; }
 
-    /* Skeleton loader */
-    .khair-skeleton {
-      background: linear-gradient(90deg, var(--surface-2) 0%, var(--surface-3) 50%, var(--surface-2) 100%);
-      background-size: 200% 100%;
-      animation: shimmerBg 1.4s ease-in-out infinite;
-      border-radius: 10px;
+    /* Member popup (CSS-only overlay on clicking a link) */
+    .khair-member-link {
+      display: flex; align-items: center; gap: 8px; padding: 10px 14px;
+      border-radius: 10px; background: var(--surface-2);
+      color: var(--ink); text-decoration: none;
+      transition: all .2s var(--ease);
+      cursor: pointer;
     }
-    @keyframes shimmerBg {
-      0% { background-position: 200% 0; }
-      100% { background-position: -200% 0; }
+    .khair-member-link:hover {
+      background: color-mix(in srgb, var(--primary-bright) 12%, var(--surface-2));
     }
 
     /* Responsive */
     @media (max-width: 960px) {
       .khair-kpi-row { grid-template-columns: repeat(2, 1fr); }
       .khair-grid-2, .khair-grid-3 { grid-template-columns: 1fr; }
+      .khair-gold-hero { grid-template-columns: 1fr; }
       .khair-hero { padding: 10px 16px; }
     }
     @media (max-width: 520px) {
@@ -985,6 +1028,8 @@ if "theme" not in st.session_state:
     st.session_state.theme = "light"
 if "status_overrides" not in st.session_state:
     st.session_state.status_overrides = {}
+if "selected_member" not in st.session_state:
+    st.session_state.selected_member = None
 
 qp = st.query_params
 if "page" in qp and qp["page"] in {"dashboard", "members", "ledger", "gold", "reminders", "reports"}:
@@ -996,11 +1041,16 @@ if "toggle_theme" in qp:
     st.query_params["page"] = st.session_state.page
     st.rerun()
 
+if "view_member" in qp:
+    st.session_state.selected_member = qp["view_member"]
+    st.query_params.clear()
+    st.query_params["page"] = st.session_state.page
+    st.rerun()
+
 inject_css()
 if st.session_state.theme == "dark":
     st.html('<script>document.body.classList.add("khair-dark");</script>')
 
-# Load data
 if "sheet_data" not in st.session_state:
     try:
         st.session_state.sheet_data = fetch_sheet()
@@ -1019,7 +1069,6 @@ data = st.session_state.get("sheet_data")
 err = st.session_state.get("sheet_error")
 gold = st.session_state.get("gold_data")
 
-# Apply overrides
 if data and st.session_state.status_overrides:
     for name, status in st.session_state.status_overrides.items():
         data["members"].loc[data["members"]["Name"] == name, "Status"] = status
@@ -1066,6 +1115,11 @@ if data is None:
     st.stop()
 
 members = data["members"]
+if "Status" not in members.columns:
+    members["Status"] = "Active"
+members["Status"] = members["Status"].fillna("Active").replace("", "Active")
+data["members"] = members
+
 months = data["months"]
 fee = data["monthly_fee"]
 selected_month = months[-1]
@@ -1101,6 +1155,88 @@ for idx, row in members.iterrows():
             "Status": row["Status"],
         })
 pending.sort(key=lambda d: (-d["Unpaid months"], d["Name"].lower()))
+
+
+# ═══════════════════════════════════════════════════════════════
+# MEMBER POPUP (dialog)
+# ═══════════════════════════════════════════════════════════════
+@st.dialog("Member details", width="large")
+def show_member_popup(name):
+    row = members.loc[members["Name"] == name].iloc[0]
+    is_active = row["Status"] == "Active"
+    status_cls = "active" if is_active else "inactive"
+    paid_n = int(sum(row[mm] > 0 for mm in months_to_date))
+    unpaid_n = len(months_to_date) - paid_n
+    total_paid = float(members.loc[members["Name"] == name, months].sum().sum())
+
+    st.html(f"""
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:18px;
+                animation: popIn .35s var(--ease) both">
+      <div style="font-size:26px;font-weight:800;letter-spacing:-.5px;color:var(--ink)">{name}</div>
+      <span class="khair-status-chip {status_cls}">
+        {row['Status']}
+      </span>
+    </div>
+    """)
+
+    # KPI tiles
+    st.html(f"""
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px">
+      <div class="khair-kpi" style="--i:0;padding:14px">
+        <div class="head"><div class="label">Paid months</div><div class="ic">✓</div></div>
+        <div class="value" style="font-size:22px"><span>{paid_n}</span></div>
+      </div>
+      <div class="khair-kpi" style="--i:1;padding:14px">
+        <div class="head"><div class="label">Pending</div><div class="ic">!</div></div>
+        <div class="value" style="font-size:22px;color:var(--danger)"><span>{unpaid_n}</span></div>
+      </div>
+      <div class="khair-kpi" style="--i:2;padding:14px">
+        <div class="head"><div class="label">Total paid</div><div class="ic">✦</div></div>
+        <div class="value" style="font-size:22px"><span class="cur">BHD</span><span>{total_paid:,.2f}</span></div>
+      </div>
+      <div class="khair-kpi" style="--i:3;padding:14px">
+        <div class="head"><div class="label">Outstanding</div><div class="ic">◆</div></div>
+        <div class="value" style="font-size:22px;color:var(--danger)"><span class="cur">BHD</span><span>{unpaid_n * fee:,.2f}</span></div>
+      </div>
+    </div>
+    """)
+
+    # Month grid
+    cells = "".join(
+        f'<div class="khair-month-cell {"paid" if row[mm] > 0 else "pending"}" '
+        f'style="animation: fadeUp .4s var(--ease) both;animation-delay:{i * 40}ms">'
+        f'<div class="m-name">{month_label(mm)}</div>'
+        f'<div>{"✓ Paid" if row[mm] > 0 else "✕"}</div></div>'
+        for i, mm in enumerate(months)
+    )
+    st.html(f'<div class="khair-month-grid">{cells}</div>')
+
+    st.divider()
+
+    # Status toggle
+    tcol1, tcol2 = st.columns([2, 1])
+    with tcol1:
+        new_status = st.selectbox(
+            "Member status",
+            ["Active", "Inactive"],
+            index=0 if is_active else 1,
+            key=f"popup_status_{name}",
+        )
+    with tcol2:
+        st.markdown("<div style='height:28px'></div>", unsafe_allow_html=True)
+        if st.button("Apply", type="primary", key=f"popup_apply_{name}", use_container_width=True):
+            st.session_state.status_overrides[name] = new_status
+            st.toast(f"{name} set to {new_status}", icon="✅")
+            st.rerun()
+
+
+# Handle popup trigger
+if st.session_state.selected_member:
+    popup_name = st.session_state.selected_member
+    st.session_state.selected_member = None
+    if popup_name in members["Name"].values:
+        show_member_popup(popup_name)
+
 
 page = st.session_state.page
 
@@ -1188,32 +1324,26 @@ if page == "dashboard":
         """)
     st.html('</div>')
 
+    # Pending members list — clickable rows open popup
     st.html('<div class="khair-grid-2">')
     with st.container():
-        rows_html = ""
-        for i, d in enumerate(pending[:8]):
-            month_str = " · ".join(m.split("-")[0] for m in d["Months"])
-            badge_cls = "danger" if d["Unpaid months"] >= 3 else "warn"
-            rows_html += f"""
-            <div class="khair-list-row {'top' if i < 2 else ''}" style="--i:{i}">
-              <div class="khair-rank">{i + 1}</div>
-              <div>
-                <div class="name"><span class="khair-dot active"></span>{d['Name']}</div>
-                <div class="months">{month_str}</div>
-              </div>
-              <span class="khair-badge {badge_cls}">{d['Unpaid months']} months</span>
-              <span class="khair-amount">BHD {d['Amount due']:.0f}</span>
-            </div>
-            """
-        if not pending:
-            rows_html = '<div class="khair-sub">Everyone is paid through the selected month. 🎉</div>'
-        st.html(f"""
-        <div class="khair-card">
-          <h3>Most pending members</h3>
-          <div class="sub">Active members · through {month_label(selected_month)}</div>
-          <div class="khair-list">{rows_html}</div>
-        </div>
-        """)
+        if pending:
+            for i, d in enumerate(pending[:8]):
+                month_str = " · ".join(m.split("-")[0] for m in d["Months"])
+                badge_cls = "danger" if d["Unpaid months"] >= 3 else "warn"
+                st.html(f"""
+                <a class="khair-list-row {'top' if i < 2 else ''}" href="?page={page}&view_member={quote(d['Name'])}" style="--i:{i};text-decoration:none">
+                  <div class="khair-rank">{i + 1}</div>
+                  <div>
+                    <div class="name">{d['Name']}</div>
+                    <div class="months">{month_str}</div>
+                  </div>
+                  <span class="khair-badge {badge_cls}">{d['Unpaid months']} months</span>
+                  <span class="khair-amount">BHD {d['Amount due']:.0f}</span>
+                </a>
+                """)
+        else:
+            st.success(f"Everyone is paid through {month_label(selected_month)}. 🎉")
     with st.container():
         gold_html = ""
         if positions:
@@ -1245,13 +1375,13 @@ if page == "dashboard":
     st.html('</div>')
 
 # ═══════════════════════════════════════════════════════════════
-# MEMBERS — with status dots + Active/Inactive filter + toggle
+# MEMBERS — clickable rows + status chips + filters
 # ═══════════════════════════════════════════════════════════════
 elif page == "members":
     st.html(f"""
     <div class="khair-eyebrow">Members · {month_label(selected_month)}</div>
     <h1 class="khair-title">Members</h1>
-    <p class="khair-sub">Search, filter status, inspect payment history.</p>
+    <p class="khair-sub">Click any member to see full details.</p>
     """)
 
     c1, c2, c3, c4 = st.columns([1.2, 1, 1, 1])
@@ -1293,28 +1423,26 @@ elif page == "members":
 
     view = view.sort_values(["Status", "Unpaid"], ascending=[True, False])
 
-    # Build custom HTML table with status dot inline
-    rows_html = ""
+    # Clickable member rows with status chip
     for i, (_, r) in enumerate(view.iterrows()):
         is_active = r["Status"] == "Active"
-        dot_cls = "active" if is_active else "inactive"
-        status_label = r["Status"]
+        status_cls = "active" if is_active else "inactive"
         this_cls = "paid" if r["This month"] == "Paid" else "pending"
-        rows_html += f"""
-        <div class="khair-list-row" style="--i:{i};grid-template-columns:1fr auto auto auto auto auto;">
-          <div class="name"><span class="khair-dot {dot_cls}"></span>{r['Name']}</div>
-          <span class="khair-status-chip {dot_cls.lower()}">
-            <span class="khair-dot {dot_cls}"></span>{status_label}
-          </span>
+        st.html(f"""
+        <a class="khair-list-row" href="?page={page}&view_member={quote(r['Name'])}"
+           style="--i:{i};text-decoration:none;grid-template-columns:1fr auto auto auto auto auto;">
+          <div class="name">{r['Name']}</div>
+          <span class="khair-status-chip {status_cls}">{r['Status']}</span>
           <span class="khair-amount">BHD {r['Contributed']:,.0f}</span>
-          <span class="khair-badge {'warn' if r['Unpaid'] > 0 else ''}" style="{'background:var(--success-soft);color:var(--success)' if r['Unpaid'] == 0 else ''}">{int(r['Unpaid'])} pending</span>
+          <span class="khair-badge {'warn' if r['Unpaid'] > 0 else 'ok'}">{int(r['Unpaid'])} pending</span>
           <span class="khair-badge {this_cls}">{r['This month']}</span>
           <span class="khair-amount" style="color:var(--danger)">BHD {r['Outstanding']:,.0f}</span>
-        </div>
-        """
-    st.html(f'<div class="khair-card" style="padding:14px"><div class="khair-list">{rows_html or "<div class=khair-sub>No members match the filters.</div>"}</div></div>')
+        </a>
+        """)
 
-    # Download CSV
+    if view.empty:
+        st.info("No members match the filters.")
+
     st.download_button(
         "📥 Download members CSV",
         data=view.to_csv(index=False).encode("utf-8-sig"),
@@ -1322,59 +1450,8 @@ elif page == "members":
         mime="text/csv",
     )
 
-    # Member detail + status toggle
-    if len(view) > 0:
-        st.markdown("### Member detail")
-        pick = st.selectbox("Choose a member", view["Name"].tolist(), key="mem_pick")
-        row = members.loc[members["Name"] == pick].iloc[0]
-        paid_n = int(sum(row[mm] > 0 for mm in mtd))
-        unpaid_n = len(mtd) - paid_n
-        is_active = row["Status"] == "Active"
-        dot_cls = "active" if is_active else "inactive"
-
-        st.html(f"""
-        <div class="khair-card" style="margin-bottom:12px">
-          <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
-            <span class="khair-dot {dot_cls}"></span>
-            <span style="font-size:20px;font-weight:700">{pick}</span>
-            <span class="khair-status-chip {dot_cls}">
-              <span class="khair-dot {dot_cls}"></span>{row['Status']}
-            </span>
-          </div>
-        </div>
-        """)
-        cc = st.columns(4)
-        cc[0].metric("Paid months", paid_n)
-        cc[1].metric("Unpaid months", unpaid_n)
-        cc[2].metric("Total paid", f"BHD {float(members.loc[members['Name']==pick, months].sum().sum()):,.2f}")
-        cc[3].metric("Outstanding", f"BHD {unpaid_n * fee:,.2f}")
-
-        # Status toggle
-        tcol1, tcol2 = st.columns([1, 3])
-        with tcol1:
-            new_status = st.selectbox(
-                "Change status",
-                ["Active", "Inactive"],
-                index=0 if is_active else 1,
-                key=f"status_change_{pick}",
-            )
-        with tcol2:
-            st.caption("")
-            if st.button("💾 Apply status change", key=f"apply_status_{pick}"):
-                st.session_state.status_overrides[pick] = new_status
-                st.toast(f"{pick} set to {new_status}", icon="✅")
-                st.rerun()
-
-        cells = "".join(
-            f'<div class="khair-month-cell {"paid" if row[mm] > 0 else "pending"}">'
-            f'<div class="m-name">{month_label(mm)}</div>'
-            f'<div>{"✓ Paid" if row[mm] > 0 else "✕"}</div></div>'
-            for mm in months
-        )
-        st.html(f'<div class="khair-month-grid">{cells}</div>')
-
 # ═══════════════════════════════════════════════════════════════
-# LEDGER
+# LEDGER — with "Ledger Breakdown" heading, fixed monthly totals
 # ═══════════════════════════════════════════════════════════════
 elif page == "ledger":
     st.html(f"""
@@ -1409,7 +1486,7 @@ elif page == "ledger":
     </section>
     """)
 
-    st.html("### Ledger breakdown")
+    st.html('<div class="khair-section-heading">Ledger Breakdown</div>')
     items = [
         ("Balance", "balance", "◇"), ("Total collection", "total collection", "✦"),
         ("Total outstanding", "total outstanding", "!"), ("Registration fees", "reg. fee", "◈"),
@@ -1429,13 +1506,34 @@ elif page == "ledger":
         """
     st.html(f'<section class="khair-kpi-row">{tiles}</section>')
 
-    st.markdown("### Monthly totals")
+    st.html('<div class="khair-section-heading">Monthly Totals</div>')
     mv = data["monthly"].copy()
     mv["Month"] = mv["Month"].map(month_label)
-    st.dataframe(mv, hide_index=True, use_container_width=True)
+    mv = mv[["Month", "Collected (BHD)", "Paid members", "Expected (BHD)"]].reset_index(drop=True)
+    # Ensure numeric
+    for col in ["Collected (BHD)", "Expected (BHD)"]:
+        mv[col] = pd.to_numeric(mv[col], errors="coerce").fillna(0)
+    mv["Paid members"] = pd.to_numeric(mv["Paid members"], errors="coerce").fillna(0).astype(int)
+    # Custom HTML table for guaranteed styling
+    rows_html = "".join(f"""
+    <div class="khair-list-row" style="grid-template-columns:1fr 1fr 1fr 1fr;--i:{i};">
+      <div class="name">{r['Month']}</div>
+      <span class="khair-amount">BHD {r['Collected (BHD)']:,.2f}</span>
+      <span class="khair-amount">{r['Paid members']}</span>
+      <span class="khair-amount">BHD {r['Expected (BHD)']:,.2f}</span>
+    </div>
+    """ for i, r in mv.iterrows())
+    st.html(f"""
+    <div class="khair-card" style="padding:14px">
+      <div class="khair-list-row" style="background:transparent;border-bottom:1px solid var(--border);border-radius:0;font-weight:700;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.08em;grid-template-columns:1fr 1fr 1fr 1fr;">
+        <span>Month</span><span>Collected</span><span>Paid</span><span>Expected</span>
+      </div>
+      <div class="khair-list">{rows_html}</div>
+    </div>
+    """)
 
 # ═══════════════════════════════════════════════════════════════
-# GOLD
+# GOLD — animated P/L badge
 # ═══════════════════════════════════════════════════════════════
 elif page == "gold":
     st.html(f"""
@@ -1451,51 +1549,70 @@ elif page == "gold":
         total_val = sum(p["Value"] for p in positions)
         total_pnl = sum(p["P/L"] for p in positions)
         total_pct = total_pnl / gold_cost * 100 if gold_cost else 0
+        is_gain = total_pnl >= 0
+        hero_cls = "gain" if is_gain else "loss"
+        badge_cls = "gain" if is_gain else "loss"
+        arrow = "▲" if is_gain else "▼"
+
         st.html(f"""
-        <section class="khair-kpi-row" style="grid-template-columns: repeat(3, 1fr);">
-          <div class="khair-kpi primary" style="--i:0">
-            <div class="head"><div class="label">Combined gold value</div><div class="ic">◉</div></div>
-            <div class="value"><span class="cur">BHD</span><span>{total_val:,.2f}</span></div>
-            <div class="hint">Current rate</div>
+        <div class="khair-gold-hero {hero_cls}">
+          <div>
+            <div class="gh-label">Total P/L</div>
+            <div class="gh-value">{"+BHD" if is_gain else "-BHD"} {abs(total_pnl):,.2f}</div>
+            <div class="gh-sub">{total_pct:+.2f}% vs purchase cost</div>
           </div>
-          <div class="khair-kpi warn" style="--i:1">
-            <div class="head"><div class="label">Combined P/L</div><div class="ic">◆</div></div>
-            <div class="value"><span class="cur">{"+BHD" if total_pnl >= 0 else "-BHD"}</span><span>{abs(total_pnl):,.2f}</span></div>
-            <div class="hint">{total_pct:+.2f}% vs cost</div>
+          <div class="gh-right">
+            <span class="khair-pl-badge {badge_cls}">
+              <span class="arrow">{arrow}</span>
+              {"PROFIT" if is_gain else "LOSS"}
+            </span>
+            <div class="gh-label" style="margin-top:8px">Current value</div>
+            <div class="gh-value" style="font-size:22px">BHD {total_val:,.2f}</div>
           </div>
-          <div class="khair-kpi warn" style="--i:2">
-            <div class="head"><div class="label">P/L per member</div><div class="ic">◇</div></div>
-            <div class="value"><span class="cur">{"+BHD" if total_pnl >= 0 else "-BHD"}</span><span>{abs(total_pnl / active_total):,.2f}</span></div>
-            <div class="hint">Equal share across {active_total} active</div>
-          </div>
-        </section>
+        </div>
         """)
+
+        # Individual holdings
         for p in positions:
+            p_gain = p["P/L"] >= 0
+            p_badge = "gain" if p_gain else "loss"
+            p_arrow = "▲" if p_gain else "▼"
             st.html(f"""
-            <div class="khair-card" style="margin-bottom:12px">
-              <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px">
-                <div><strong>{p['Holding']}</strong> · {p['Weight']:g} g</div>
-                <div>Live: <strong>BHD {p['Rate']:.2f}/g</strong></div>
-                <div>Purchase: <strong>BHD {p['Purchase rate']:.2f}/g</strong></div>
-                <div>Value: <strong>BHD {p['Value']:,.2f}</strong></div>
-                <div>P/L: <strong style="color:var(--success)">{p['P/L']:+,.2f}</strong></div>
+            <div class="khair-card" style="margin-bottom:12px;animation-delay:calc(var(--i, 0) * 80ms);">
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px">
+                <div style="display:flex;align-items:center;gap:14px">
+                  <div>
+                    <div style="font-size:16px;font-weight:700;color:var(--ink)">{p['Holding']}</div>
+                    <div style="font-size:12px;color:var(--muted);margin-top:2px">{p['Weight']:g} g</div>
+                  </div>
+                  <span class="khair-pl-badge {p_badge}" style="padding:5px 11px;font-size:12px">
+                    <span class="arrow" style="font-size:13px">{p_arrow}</span>
+                    {p['P/L']:+,.2f} BHD
+                  </span>
+                </div>
+                <div style="display:flex;gap:16px;flex-wrap:wrap;color:var(--muted);font-size:12.5px">
+                  <div>Live <strong style="color:var(--ink)">BHD {p['Rate']:.2f}/g</strong></div>
+                  <div>Buy <strong style="color:var(--ink)">BHD {p['Purchase rate']:.2f}/g</strong></div>
+                  <div>Value <strong style="color:var(--ink)">BHD {p['Value']:,.2f}</strong></div>
+                </div>
               </div>
             </div>
             """)
 
 # ═══════════════════════════════════════════════════════════════
-# REMINDERS
+# REMINDERS — redesigned UX
 # ═══════════════════════════════════════════════════════════════
 elif page == "reminders":
     st.html(f"""
     <div class="khair-eyebrow">Reminders · {month_label(selected_month)}</div>
     <h1 class="khair-title">Reminders</h1>
-    <p class="khair-sub">Send group updates and personal reminders.</p>
+    <p class="khair-sub">Choose a channel, preview, and open in one click.</p>
     """)
     iban = data.get("iban_no", "")
-    tab_group, tab_personal, tab_email = st.tabs(["Group update", "Personal reminder", "Email reminder"])
+    tab_group, tab_personal, tab_email = st.tabs(["📣  Group update", "💬  Personal reminder", "✉️  Email reminder"])
 
     with tab_group:
+        # Build message
         lines = [
             f"🌿 *KHAIR GROUP FUND | {month_label(selected_month)}*",
             "Hi, Good Day!",
@@ -1510,43 +1627,75 @@ elif page == "reminders":
             lines.append("\n⏳ *PENDING THROUGH THIS MONTH*\n👥 " +
                          ", ".join(f"{d['Name']} ({d['Unpaid months']} mo)" for d in pending[:20]))
         lines += ["", "Thanks and Regards,", "Khair Group Fund"]
-        msg = st.text_area("Message preview", value="\n".join(lines), height=260, key="group_msg")
-        st.link_button("Open WhatsApp draft", f"https://wa.me/?text={quote(msg)}", type="primary")
+        msg = "\n".join(lines)
+
+        c1, c2 = st.columns([1.5, 1])
+        with c1:
+            st.html("""
+            <div class="khair-card">
+              <h3>Message preview</h3>
+              <div class="sub">Edit before opening WhatsApp</div>
+            </div>
+            """)
+            msg_edit = st.text_area("Preview", value=msg, height=280, key="group_msg",
+                                    label_visibility="collapsed")
+        with c2:
+            st.html("""
+            <div class="khair-card" style="margin-bottom:12px">
+              <h3>At a glance</h3>
+              <div class="sub">This update contains</div>
+            </div>
+            """)
+            st.metric("Members in update", f"{len(pending)}")
+            st.metric("Months covered", f"{len(months_to_date)}")
+            st.metric("Amount outstanding", f"BHD {due_amount:,.0f}")
+        st.link_button("📣 Open WhatsApp draft", f"https://wa.me/?text={quote(msg_edit)}", type="primary")
 
     with tab_personal:
         if not pending:
             st.success(f"Everyone is paid through {month_label(selected_month)}.")
         else:
-            pick = st.selectbox("Pending member", [d["Name"] for d in pending], key="rem_pick")
-            row = members.loc[members["Name"] == pick].iloc[0]
-            um = [m for m in months_to_date if float(row[m]) <= 0]
-            due = len(um) * fee
-            default_msg = (
-                f"🌿 *Khair Group Fund | Contribution Reminder*\n\n"
-                f"Hi, Good Day! {pick},\n\n"
-                "A friendly reminder that our record shows the following contribution(s) pending:\n"
-                f"📅 Months pending: {', '.join(month_label(m) for m in um)}\n"
-                f"🧾 Number of months: {len(um)}\n"
-                f"💰 Amount due: BHD {due:,.2f}\n\n"
-                f"💳 *IBAN No: {iban or 'Not listed'}*\n\n"
-                "If you have already paid, please disregard this message.\n\n"
-                "Thanks and Regards,\nKhair Group Fund"
-            )
+            c1, c2 = st.columns([1.3, 1])
+            with c1:
+                pick = st.selectbox("Pending member", [d["Name"] for d in pending], key="rem_pick")
+                row = members.loc[members["Name"] == pick].iloc[0]
+                um = [m for m in months_to_date if float(row[m]) <= 0]
+                due = len(um) * fee
+                default_msg = (
+                    f"🌿 *Khair Group Fund | Contribution Reminder*\n\n"
+                    f"Hi, Good Day! {pick},\n\n"
+                    "A friendly reminder that our record shows the following contribution(s) pending:\n"
+                    f"📅 Months pending: {', '.join(month_label(m) for m in um)}\n"
+                    f"🧾 Number of months: {len(um)}\n"
+                    f"💰 Amount due: BHD {due:,.2f}\n\n"
+                    f"💳 *IBAN No: {iban or 'Not listed'}*\n\n"
+                    "If you have already paid, please disregard this message.\n\n"
+                    "Thanks and Regards,\nKhair Group Fund"
+                )
+                msg2 = st.text_area("Preview", value=default_msg, height=220, key=f"rem_msg_{pick}")
+            with c2:
+                st.html(f"""
+                <div class="khair-card">
+                  <h3>{pick}</h3>
+                  <div class="sub">Reminder summary</div>
+                </div>
+                """)
+                st.metric("Pending months", len(um))
+                st.metric("Amount due", f"BHD {due:,.2f}")
+                st.metric("Months", ", ".join(month_label(m).split()[0] for m in um))
+
             phone = st.text_input("WhatsApp number",
                                   placeholder="Bahrain 8-digit or full country code",
                                   value=str(row.get("Phone", "") or ""),
                                   key=f"rem_phone_{pick}")
-            msg2 = st.text_area("Reminder message", value=default_msg, height=180, key=f"rem_msg_{pick}")
             norm = normalize_phone(phone)
             if norm:
-                st.link_button(f"Open WhatsApp reminder for {pick}",
-                               f"https://wa.me/{norm}?text={quote(msg2)}",
-                               type="primary")
+                st.link_button(f"💬 Open WhatsApp reminder for {pick}",
+                               f"https://wa.me/{norm}?text={quote(msg2)}", type="primary")
             else:
                 st.caption("Enter a valid number — 8-digit Bahrain numbers get +973 automatically.")
 
     with tab_email:
-        st.caption("Prepare a BCC email for pending members.")
         if not data["has_email_column"]:
             st.info("Add an Email column to the sheet to enable recipient selection.")
         elif not pending:
@@ -1564,7 +1713,7 @@ elif page == "reminders":
                 picks = st.multiselect("Recipients", list(opts), default=list(opts), key="email_picks")
                 subject = st.text_input("Subject",
                                         value=f"Khair contribution reminder · {month_label(selected_month)}")
-                body = st.text_area("Body", height=180,
+                body = st.text_area("Body", height=200,
                                     value=f"🌿 Khair Group Fund | {month_label(selected_month)}\n\n"
                                           f"Friendly reminder: our records show pending contributions.\n\n"
                                           f"💳 IBAN: {iban or 'Not listed'}\n\n"
@@ -1573,7 +1722,7 @@ elif page == "reminders":
                     recipients = [opts[p] for p in picks]
                     mailto = (f"mailto:?bcc={quote(','.join(recipients))}"
                               f"&subject={quote(subject)}&body={quote(body)}")
-                    st.link_button(f"Send email · {len(picks)} member(s)", mailto, type="primary")
+                    st.link_button(f"✉️ Send email · {len(picks)} member(s)", mailto, type="primary")
 
 # ═══════════════════════════════════════════════════════════════
 # REPORTS
