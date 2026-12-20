@@ -1,6 +1,6 @@
 """
 Khair · Group Fund Dashboard
-Single-file Streamlit app · connected to published Google Sheet CSV
+Single-file Streamlit app — Futuristic Navy & Cherry Theme
 """
 from __future__ import annotations
 
@@ -41,7 +41,7 @@ st.set_page_config(
 )
 
 # ═══════════════════════════════════════════════════════════════
-# HELPERS — parsing
+# HELPERS
 # ═══════════════════════════════════════════════════════════════
 def cell_number(value):
     if value is None:
@@ -146,9 +146,6 @@ def parse_sheet(text):
     }
 
 
-# ═══════════════════════════════════════════════════════════════
-# HELPERS — gold scrape
-# ═══════════════════════════════════════════════════════════════
 class _TableReader(HTMLParser):
     def __init__(self):
         super().__init__()
@@ -203,9 +200,6 @@ def gold_positions(rates, purchase_values):
     return out
 
 
-# ═══════════════════════════════════════════════════════════════
-# HELPERS — formatting
-# ═══════════════════════════════════════════════════════════════
 def money(v, signed=False):
     return f"{v:+,.2f}" if signed else f"{v:,.2f}"
 
@@ -229,7 +223,7 @@ def normalize_phone(v):
 
 
 # ═══════════════════════════════════════════════════════════════
-# DATA LOADERS (cached)
+# CACHED LOADERS
 # ═══════════════════════════════════════════════════════════════
 @st.cache_data(ttl=CACHE_TTL, show_spinner=False)
 def fetch_sheet():
@@ -267,15 +261,15 @@ def fetch_gold():
 
 
 # ═══════════════════════════════════════════════════════════════
-# CSS — injected ONCE at top level
+# CSS — Exact Match to Your Approved HTML Theme + Streamlit Fixes
 # ═══════════════════════════════════════════════════════════════
 def inject_css():
     st.html("""
     <style>
     :root {
       --canvas:#060D1F; --surface:#0B1730; --surface-2:#122142; --surface-3:#1A2C54;
-      --ink:#E4ECF7; --muted:#7B92B5; --border:#1A2B4D;
-      --primary:#C4123A; --primary-bright:#F43F5E;
+      --ink:#E4ECF7; --muted:#7B92B5; --dim:#4A5E7F; --border:#1A2B4D;
+      --primary:#C4123A; --primary-bright:#F43F5E; --primary-soft:#2A0E1A; --primary-ink:#FFFFFF;
       --success:#34D399; --success-soft:#0A2E22;
       --danger:#F87171; --danger-soft:#2E1414;
       --warn:#FBBF24; --warn-soft:#2E2510;
@@ -283,6 +277,7 @@ def inject_css():
       --shadow-md: 0 4px 14px rgba(2,8,24,.6), 0 1px 2px rgba(2,8,24,.5);
       --shadow-lg: 0 16px 48px rgba(2,8,24,.8), 0 4px 10px rgba(2,8,24,.6);
       --glow: 0 0 24px rgba(244,63,94,.35);
+      --radius: 16px;
       --ease: cubic-bezier(.2,.8,.2,1);
       --grid: rgba(100,140,220,.05);
     }
@@ -297,18 +292,109 @@ def inject_css():
       --grid: rgba(15,20,25,.03);
     }
 
-    /* Streamlit shell */
-    [data-testid="stAppViewContainer"],
+    /* Force full dark/light background at every Streamlit layer */
+    html, body, .stApp, [data-testid="stAppViewContainer"],
     [data-testid="stAppViewContainer"] > .main,
-    .stApp { background: var(--canvas) !important; color: var(--ink) !important; }
+    [data-testid="stAppViewContainer"] > .main > div,
+    [data-testid="stHeader"], [data-testid="stToolbar"] {
+      background: var(--canvas) !important; color: var(--ink) !important;
+    }
     [data-testid="stHeader"], [data-testid="stToolbar"] { display: none !important; }
     [data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"] { display: none !important; }
-    .block-container, section.main > div {
+    .block-container {
       padding-top: 0 !important; padding-bottom: 2rem !important;
       padding-left: 1rem !important; padding-right: 1rem !important;
       max-width: 1280px !important;
     }
-    /* Subtle grid + glow */
+
+    /* Kill default white tables/cells in dark mode */
+    [data-testid="stDataFrame"], [data-testid="stDataFrame"] *,
+    [data-testid="stDataFrameResizable"], [data-testid="stDataFrame"] canvas {
+      background: var(--surface) !important; color: var(--ink) !important;
+      border-color: var(--border) !important;
+    }
+    .stDataFrame thead tr th, .stDataFrame tbody tr td {
+      background: var(--surface) !important; color: var(--ink) !important;
+    }
+    .stDataFrame [role="columnheader"] {
+      background: var(--surface-2) !important; color: var(--muted) !important;
+      border-bottom: 1px solid var(--border) !important;
+    }
+
+    /* Native input widgets */
+    .stTextInput input, .stTextArea textarea, .stNumberInput input,
+    .stSelectbox [data-baseweb="select"] > div, .stMultiSelect [data-baseweb="select"] > div,
+    [data-baseweb="input"], [data-baseweb="textarea"], [data-baseweb="select"] > div {
+      background: var(--surface-2) !important; color: var(--ink) !important;
+      border: 1px solid var(--border) !important; border-radius: 9px !important;
+    }
+    .stTextInput input::placeholder, .stTextArea textarea::placeholder {
+      color: var(--muted) !important;
+    }
+    label, .stMarkdown, .stMarkdown p, .stMarkdown span,
+    .stTextInput label, .stSelectbox label, .stTextArea label, .stMultiSelect label {
+      color: var(--ink) !important;
+    }
+    .stCaption, [data-testid="stCaptionContainer"] { color: var(--muted) !important; }
+    .stAlert, .stAlert > div {
+      background: var(--surface-2) !important; color: var(--ink) !important;
+      border: 1px solid var(--border) !important;
+    }
+
+    /* Tabs */
+    .stTabs [data-baseweb="tab-list"] {
+      gap: 4px; background: transparent !important;
+      border-bottom: 1px solid var(--border) !important;
+    }
+    .stTabs [data-baseweb="tab"] {
+      background: var(--surface) !important; color: var(--muted) !important;
+      border: 1px solid var(--border) !important; border-radius: 9px !important;
+      padding: 7px 13px !important;
+    }
+    .stTabs [aria-selected="true"] {
+      background: var(--primary-soft) !important; color: var(--primary-bright) !important;
+      border-color: rgba(244,63,94,.4) !important;
+    }
+
+    /* Containers + metrics */
+    [data-testid="stVerticalBlockBorderWrapper"] {
+      background: var(--surface) !important; border-color: var(--border) !important;
+      border-radius: 14px !important;
+    }
+    [data-testid="stMetric"] {
+      background: var(--surface-2) !important; border-radius: 10px; padding: 10px;
+    }
+    [data-testid="stMetricLabel"], [data-testid="stMetricValue"] { color: var(--ink) !important; }
+
+    /* Native buttons */
+    .stButton > button {
+      background: var(--surface) !important; color: var(--ink) !important;
+      border: 1px solid var(--border) !important; border-radius: 9px !important;
+      font-weight: 500 !important; font-size: 13px !important;
+      padding: 7px 13px !important; transition: all .2s var(--ease) !important;
+    }
+    .stButton > button:hover {
+      border-color: var(--primary-bright) !important; color: var(--primary-bright) !important;
+    }
+    .stButton > button[kind="primary"] {
+      background: linear-gradient(135deg, var(--primary-bright), var(--primary)) !important;
+      color:#fff !important; border-color: var(--primary) !important;
+      box-shadow: var(--glow) !important;
+    }
+    .stDownloadButton > button {
+      background: var(--surface) !important; color: var(--ink) !important;
+      border: 1px solid var(--border) !important; border-radius: 9px !important;
+    }
+    .stLinkButton a {
+      background: var(--surface) !important; color: var(--ink) !important;
+      border: 1px solid var(--border) !important; border-radius: 9px !important;
+      padding: 7px 13px !important;
+    }
+    .stLinkButton a:hover {
+      border-color: var(--primary-bright) !important; color: var(--primary-bright) !important;
+    }
+
+    /* Background grid + glow */
     [data-testid="stAppViewContainer"]::before {
       content:""; position:fixed; inset:0; z-index:0; pointer-events:none;
       background-image:
@@ -327,248 +413,206 @@ def inject_css():
     }
     @keyframes breathe { 0%,100% { opacity:.55; } 50% { opacity:.9; } }
     @keyframes fadeUp { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
-    @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:.45; } }
+    @keyframes pulse {
+      0%,100% { opacity: 1; box-shadow: 0 0 0 0 var(--success); }
+      50% { opacity: .6; box-shadow: 0 0 0 4px transparent; }
+    }
 
-    /* Streamlit native widgets */
-    .stButton > button {
-      background: var(--surface) !important; color: var(--ink) !important;
-      border: 1px solid var(--border) !important; border-radius: 9px !important;
-      font-weight: 500 !important; font-size: 13px !important;
-      padding: 7px 13px !important;
-      transition: all .2s var(--ease) !important;
-    }
-    .stButton > button:hover {
-      border-color: var(--primary-bright) !important; color: var(--primary-bright) !important;
-      transform: translateY(-1px);
-    }
-    .stButton > button[kind="primary"] {
-      background: linear-gradient(135deg, var(--primary-bright), var(--primary)) !important;
-      color:#fff !important; border-color: var(--primary) !important;
-      box-shadow: var(--glow) !important;
-    }
-    .stButton > button[kind="primary"]:hover { filter: brightness(1.1); }
-    .stDownloadButton > button {
-      background: var(--surface) !important; color: var(--ink) !important;
-      border: 1px solid var(--border) !important; border-radius: 9px !important;
-    }
-    .stLinkButton a {
-      background: var(--surface) !important; color: var(--ink) !important;
-      border: 1px solid var(--border) !important; border-radius: 9px !important;
-      padding: 7px 13px !important;
-    }
-    .stLinkButton a:hover { border-color: var(--primary-bright) !important; color: var(--primary-bright) !important; }
-    .stTextInput input, .stTextArea textarea, .stNumberInput input,
-    .stSelectbox [data-baseweb="select"] > div, .stMultiSelect [data-baseweb="select"] > div {
-      background: var(--surface-2) !important; color: var(--ink) !important;
-      border-color: var(--border) !important; border-radius: 9px !important;
-    }
-    /* Streamlit tabs */
-    .stTabs [data-baseweb="tab-list"] { gap: 4px; }
-    .stTabs [data-baseweb="tab"] {
-      background: var(--surface) !important; color: var(--muted) !important;
-      border: 1px solid var(--border) !important; border-radius: 9px !important;
-      padding: 7px 13px !important;
-    }
-    .stTabs [aria-selected="true"] {
-      background: var(--primary-soft) !important; color: var(--primary-bright) !important;
-      border-color: color-mix(in srgb, var(--primary-bright) 40%, transparent) !important;
-    }
-    /* Dataframes */
-    [data-testid="stDataFrame"] { background: var(--surface) !important; border-radius: 12px; }
-    /* Containers with border */
-    [data-testid="stVerticalBlockBorderWrapper"] {
-      background: var(--surface) !important; border-color: var(--border) !important;
-      border-radius: 14px !important;
-    }
-    /* Alerts */
-    .stAlert { background: var(--surface-2) !important; color: var(--ink) !important; border-radius: 10px; }
-
-    /* ════════ KHAIR custom ════════ */
+    /* ════════ KHAIR CUSTOM UI ════════ */
     .khair-hero {
       display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
-      padding: 14px 20px; margin: 0 -1rem 18px;
+      padding: 12px 24px; margin: 0 -1rem 20px;
       border-bottom: 1px solid var(--border);
       background: color-mix(in srgb, var(--canvas) 82%, transparent);
-      backdrop-filter: blur(14px);
-      position: sticky; top: 0; z-index: 20;
+      backdrop-filter: blur(16px) saturate(140%);
+      position: sticky; top: 0; z-index: 30;
     }
-    .khair-brand { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 16px; }
+    .khair-brand {
+      display: flex; align-items: center; gap: 10px;
+      font-weight: 700; font-size: 17px; letter-spacing: -.3px; cursor: pointer;
+    }
     .khair-brand-mark {
-      display: inline-grid; place-items: center; width: 30px; height: 30px;
-      border-radius: 8px; background: linear-gradient(135deg, var(--primary-bright), var(--primary));
-      color:#fff; font-weight: 800; font-size: 13px; box-shadow: var(--glow);
+      display: inline-grid; place-items: center; width: 32px; height: 32px;
+      border-radius: 9px; background: linear-gradient(135deg, var(--primary-bright), var(--primary));
+      color:#fff; font-weight: 800; font-size: 14px; box-shadow: var(--glow);
+      transition: transform .3s var(--ease);
     }
-    .khair-brand .ar { font-size: 11px; color: var(--muted); margin-left: 2px; }
-    .khair-nav { display: flex; gap: 2px; flex-wrap: wrap; margin-left: 4px; }
-    .khair-nav a {
-      padding: 7px 12px; border-radius: 8px; font-size: 13px; font-weight: 500;
-      color: var(--muted); text-decoration: none; transition: all .15s;
-    }
-    .khair-nav a:hover { color: var(--ink); background: var(--surface-2); }
-    .khair-nav a.active { color: var(--primary-bright); font-weight: 600; background: var(--primary-soft); }
-    .khair-live {
-      display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px;
-      border-radius: 999px; background: var(--surface); border: 1px solid var(--border);
-      font-size: 11.5px; color: var(--muted); margin-left: auto;
-    }
-    .khair-live .dot {
-      width: 6px; height: 6px; border-radius: 50%; background: var(--success);
-      box-shadow: 0 0 6px var(--success); animation: pulse 2s infinite;
-    }
+    .khair-brand:hover .khair-brand-mark { transform: rotate(-8deg) scale(1.05); }
+    .khair-brand .ar { font-size: 12px; color: var(--muted); font-weight: 500; margin-left: 2px; }
 
+    .khair-nav { display: flex; gap: 2px; margin-left: 8px; flex-wrap: wrap; }
+    .khair-nav a {
+      position: relative; padding: 8px 13px; border-radius: 8px; font-size: 13.5px;
+      font-weight: 500; color: var(--muted); text-decoration: none; transition: color .2s;
+    }
+    .khair-nav a::after {
+      content: ""; position: absolute; left: 13px; right: 13px; bottom: 4px; height: 2px;
+      background: var(--primary-bright); border-radius: 1px; box-shadow: var(--glow);
+      transform: scaleX(0); transform-origin: left; transition: transform .25s var(--ease);
+    }
+    .khair-nav a:hover { color: var(--ink); }
+    .khair-nav a:hover::after { transform: scaleX(1); }
+    .khair-nav a.active { color: var(--primary-bright); font-weight: 600; }
+    .khair-nav a.active::after { transform: scaleX(1); }
+
+    .khair-top-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+    .khair-pill {
+      display: inline-flex; align-items: center; gap: 7px; padding: 6px 11px;
+      border-radius: 999px; background: var(--surface); border: 1px solid var(--border);
+      font-size: 12px; color: var(--muted);
+    }
+    .khair-live-dot {
+      width: 7px; height: 7px; border-radius: 50%; background: var(--success);
+      box-shadow: 0 0 8px var(--success); animation: pulse 2s var(--ease) infinite;
+    }
+    .khair-btn {
+      padding: 8px 14px; border-radius: 9px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--ink); font-family: inherit; font-size: 13px;
+      font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+      transition: all .2s var(--ease); text-decoration: none;
+    }
+    .khair-btn:hover { border-color: var(--primary-bright); color: var(--primary-bright); transform: translateY(-1px); }
+    .khair-btn.primary {
+      background: linear-gradient(135deg, var(--primary-bright), var(--primary));
+      border-color: var(--primary); color: #fff; box-shadow: var(--glow);
+    }
+    .khair-btn.primary:hover { filter: brightness(1.12); transform: translateY(-1px); }
+    .khair-btn.icon { padding: 8px; }
+
+    .khair-wrap { max-width: 1280px; margin: 0 auto; padding: 8px 8px 56px; }
     .khair-eyebrow {
-      font-size: 10.5px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase;
-      color: var(--primary-bright); margin-bottom: 5px;
+      font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase;
+      color: var(--primary-bright); margin-bottom: 6px;
       display: inline-flex; align-items: center; gap: 6px;
     }
-    .khair-eyebrow::before { content:""; width: 14px; height: 1px; background: var(--primary-bright); }
-    .khair-h1 { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -.5px; }
-    .khair-sub { margin: 5px 0 0; color: var(--muted); font-size: 13px; }
+    .khair-eyebrow::before { content: ""; width: 16px; height: 1px; background: var(--primary-bright); }
+    .khair-title { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -.6px; color: var(--ink); }
+    .khair-sub { margin: 6px 0 0; color: var(--muted); font-size: 13.5px; }
 
-    /* KPI grid — responsive via CSS, not st.columns */
-    .khair-grid { display: grid; gap: 12px; margin-bottom: 14px; }
-    .khair-grid.k4 { grid-template-columns: repeat(4, 1fr); }
-    .khair-grid.k3 { grid-template-columns: repeat(3, 1fr); }
-    .khair-grid.k2 { grid-template-columns: 1.6fr 1fr; }
-    .khair-grid.k2e { grid-template-columns: 1fr 1fr; }
-
+    /* KPI Grid — responsive */
+    .khair-kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 22px 0 18px; }
     .khair-kpi {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
-      padding: 16px 16px 14px; box-shadow: var(--shadow-sm);
-      animation: fadeUp .45s var(--ease) both;
-      transition: transform .2s var(--ease), box-shadow .2s var(--ease), border-color .2s var(--ease);
-      min-width: 0;
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 18px 18px 16px; box-shadow: var(--shadow-sm); position: relative;
+      transition: transform .25s var(--ease), box-shadow .25s var(--ease), border-color .25s var(--ease);
+      animation: fadeUp .5s var(--ease) both;
     }
     .khair-kpi:hover {
-      transform: translateY(-2px); box-shadow: var(--shadow-md);
+      transform: translateY(-3px); box-shadow: var(--shadow-lg);
       border-color: color-mix(in srgb, var(--primary-bright) 35%, var(--border));
     }
+    .khair-kpi .head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .khair-kpi .label { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+    .khair-kpi .ic {
+      width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center;
+      font-size: 13px; background: var(--surface-2); color: var(--muted);
+    }
+    .khair-kpi .value {
+      font-size: 28px; font-weight: 700; letter-spacing: -.7px; line-height: 1.1;
+      font-variant-numeric: tabular-nums; display: flex; align-items: baseline; gap: 5px; color: var(--ink);
+    }
+    .khair-kpi .value .cur { font-size: 12px; font-weight: 600; color: var(--muted); letter-spacing: .04em; }
+    .khair-kpi .hint { font-size: 12px; color: var(--muted); margin-top: 8px; }
     .khair-kpi.primary {
       background: radial-gradient(ellipse at top right, rgba(244,63,94,.4), transparent 65%),
                   linear-gradient(135deg, #0A1528 0%, #2A0E1A 100%);
       border-color: rgba(244,63,94,.55); box-shadow: var(--glow), var(--shadow-md);
     }
-    body.khair-light .khair-kpi.primary {
-      background: linear-gradient(135deg, #B3122F 0%, #7A0A20 100%); color: #fff;
-    }
+    body.khair-light .khair-kpi.primary { background: linear-gradient(135deg, #B3122F 0%, #7A0A20 100%); color: white; }
+    .khair-kpi.primary .label { color: rgba(244,63,94,.85); }
+    .khair-kpi.primary .value .cur { color: rgba(244,63,94,.8); }
+    .khair-kpi.primary .ic { background: rgba(244,63,94,.25); color: var(--primary-bright); }
     body.khair-light .khair-kpi.primary .label,
     body.khair-light .khair-kpi.primary .value,
-    body.khair-light .khair-kpi.primary .value .cur,
-    body.khair-light .khair-kpi.primary .hint { color: #fff; }
-    .khair-kpi .head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
-    .khair-kpi .label {
-      font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
-      color: var(--muted);
-    }
-    .khair-kpi.primary .label { color: rgba(244,63,94,.85); }
-    .khair-kpi .ic {
-      width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center;
-      font-size: 12px; background: var(--surface-2); color: var(--muted);
-    }
-    .khair-kpi.primary .ic { background: rgba(244,63,94,.25); color: var(--primary-bright); }
-    .khair-kpi .value {
-      font-size: 24px; font-weight: 700; letter-spacing: -.6px; line-height: 1.1;
-      font-variant-numeric: tabular-nums; display: flex; align-items: baseline; gap: 4px;
-    }
-    .khair-kpi .value .cur { font-size: 11px; font-weight: 600; color: var(--muted); }
-    .khair-kpi.primary .value .cur { color: rgba(244,63,94,.8); }
-    .khair-kpi .hint { font-size: 11.5px; color: var(--muted); margin-top: 6px; }
+    body.khair-light .khair-kpi.primary .hint,
+    body.khair-light .khair-kpi.primary .value .cur { color: white; }
+    body.khair-light .khair-kpi.primary .ic { background: rgba(255,255,255,.2); color: white; }
+    .khair-kpi.danger .value { color: var(--danger); }
+    .khair-kpi.danger .ic { background: var(--danger-soft); color: var(--danger); }
+    .khair-kpi.warn .value { color: var(--warn); }
+    .khair-kpi.warn .ic { background: var(--warn-soft); color: var(--warn); }
 
+    .khair-grid-2 { display: grid; grid-template-columns: 1.6fr 1fr; gap: 16px; margin-bottom: 16px; }
     .khair-card {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
-      padding: 18px; box-shadow: var(--shadow-sm);
-      animation: fadeUp .45s var(--ease) both; min-width: 0;
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 20px; box-shadow: var(--shadow-sm);
+      animation: fadeUp .5s var(--ease) both;
     }
-    .khair-card h3 { margin: 0 0 3px; font-size: 14px; font-weight: 650; }
-    .khair-card .sub { color: var(--muted); font-size: 12px; margin-bottom: 14px; }
+    .khair-card h3 { margin: 0 0 4px; font-size: 15px; font-weight: 650; color: var(--ink); }
+    .khair-card .sub { color: var(--muted); font-size: 12.5px; margin-bottom: 16px; }
 
-    .khair-ring-wrap { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+    .khair-ring-wrap { display: flex; align-items: center; gap: 22px; }
     .khair-ring {
-      width: 110px; height: 110px; border-radius: 50%; flex-shrink: 0; position: relative;
+      width: 120px; height: 120px; border-radius: 50%; flex-shrink: 0; position: relative;
       background: conic-gradient(var(--primary-bright) var(--p, 0%), var(--surface-2) 0);
-      filter: drop-shadow(0 0 12px rgba(244,63,94,.35));
+      filter: drop-shadow(0 0 16px rgba(244,63,94,.4));
     }
-    .khair-ring::before {
-      content:""; position: absolute; inset: 9px; border-radius: 50%; background: var(--surface);
-    }
+    .khair-ring::before { content:""; position: absolute; inset: 10px; border-radius: 50%; background: var(--surface); }
     .khair-ring span {
+      position: relative; font-size: 24px; font-weight: 700; letter-spacing: -.5px;
       position: absolute; inset: 0; display: grid; place-items: center;
-      font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums;
+      font-variant-numeric: tabular-nums; color: var(--ink);
     }
-    .khair-ring-info { flex: 1; min-width: 140px; }
-    .khair-ring-info .big { font-size: 15px; font-weight: 650; margin-bottom: 3px; }
-    .khair-ring-info .small { font-size: 12px; color: var(--muted); margin-bottom: 9px; }
-    .khair-bar { height: 7px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+    .khair-ring-info .big { font-size: 16px; font-weight: 650; margin-bottom: 4px; color: var(--ink); }
+    .khair-ring-info .small { font-size: 12.5px; color: var(--muted); margin-bottom: 10px; }
+    .khair-bar { height: 8px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
     .khair-bar > div {
       height: 100%; border-radius: inherit;
       background: linear-gradient(90deg, var(--primary), var(--primary-bright));
     }
 
-    .khair-row {
-      display: grid; grid-template-columns: 26px 1fr auto auto; gap: 10px; align-items: center;
-      padding: 10px 12px; border-radius: 9px; background: var(--surface-2);
-      border: 1px solid transparent; margin-bottom: 7px; font-size: 13px;
-      transition: all .15s var(--ease);
+    .khair-list { display: flex; flex-direction: column; gap: 8px; }
+    .khair-list-row {
+      display: grid; grid-template-columns: 30px 1fr auto auto; gap: 12px; align-items: center;
+      padding: 11px 14px; border-radius: 10px; background: var(--surface-2);
+      font-size: 13.5px; border: 1px solid transparent;
+      transition: all .2s var(--ease); color: var(--ink);
     }
-    .khair-row:hover {
+    .khair-list-row:hover {
       background: color-mix(in srgb, var(--primary-bright) 12%, var(--surface-2));
       border-color: color-mix(in srgb, var(--primary-bright) 30%, transparent);
+      transform: translateX(3px);
     }
-    .khair-row .rank {
-      width: 22px; height: 22px; border-radius: 6px; background: var(--surface);
-      display: grid; place-items: center; font-size: 11px; font-weight: 700; color: var(--muted);
+    .khair-rank {
+      width: 24px; height: 24px; border-radius: 7px; background: var(--surface);
+      display: grid; place-items: center; font-size: 11.5px; font-weight: 700; color: var(--muted);
     }
-    .khair-row.top .rank { background: rgba(244,63,94,.2); color: var(--primary-bright); }
-    .khair-row .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .khair-row .months { font-size: 11px; color: var(--muted); margin-top: 1px;
-      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .khair-badge { font-size: 10.5px; font-weight: 700; padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
+    .khair-list-row.top .khair-rank { background: rgba(244,63,94,.2); color: var(--primary-bright); }
+    .khair-list-row .name { font-weight: 600; }
+    .khair-list-row .months { font-size: 11.5px; color: var(--muted); margin-top: 1px; }
+    .khair-badge { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; }
     .khair-badge.danger { background: var(--danger-soft); color: var(--danger); }
     .khair-badge.warn { background: var(--warn-soft); color: var(--warn); }
-    .khair-badge.ok { background: var(--success-soft); color: var(--success); }
-    .khair-amount { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .khair-amount { font-weight: 700; font-variant-numeric: tabular-nums; }
 
-    .khair-gold-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
-    .khair-gold-item { background: var(--surface-2); border-radius: 9px; padding: 11px; }
-    .khair-gold-item .g-label { font-size: 10.5px; font-weight: 600; letter-spacing: .08em;
-      text-transform: uppercase; color: var(--muted); }
-    .khair-gold-item .g-value { font-size: 16px; font-weight: 700; margin-top: 4px; }
-    .khair-gold-item .g-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
-    .khair-gold-total { display: flex; align-items: baseline; justify-content: space-between;
-      padding-top: 10px; border-top: 1px solid var(--border); }
-    .khair-gold-total .label { font-size: 11px; font-weight: 600; letter-spacing: .08em;
-      text-transform: uppercase; color: var(--muted); }
-    .khair-gold-total .value { font-size: 16px; font-weight: 700; }
-    .khair-gold-total .delta { font-size: 12px; font-weight: 700; color: var(--success); margin-right: 8px; }
-
-    .khair-month-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 10px; }
-    .khair-month-cell {
-      padding: 8px 4px; border-radius: 8px; text-align: center; font-size: 11.5px; font-weight: 600;
-      background: var(--surface-2); border: 1px solid var(--border);
+    .khair-gold-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .khair-gold-item {
+      background: var(--surface-2); border-radius: 10px; padding: 13px;
+      border: 1px solid transparent; transition: all .2s var(--ease);
     }
-    .khair-month-cell .m-name { font-size: 9.5px; color: var(--muted); text-transform: uppercase; }
-    .khair-month-cell.paid { background: var(--success-soft); border-color: rgba(52,211,153,.3); color: var(--success); }
-    .khair-month-cell.pending { background: var(--danger-soft); border-color: rgba(248,113,113,.3); color: var(--danger); }
-
-    /* ════════ RESPONSIVE ════════ */
-    @media (max-width: 900px) {
-      .khair-grid.k4 { grid-template-columns: repeat(2, 1fr); }
-      .khair-grid.k3 { grid-template-columns: repeat(2, 1fr); }
-      .khair-grid.k2, .khair-grid.k2e { grid-template-columns: 1fr; }
-      .khair-nav { width: 100%; }
-      .khair-live { display: none; }
-      .khair-h1 { font-size: 21px; }
+    .khair-gold-item:hover { transform: translateY(-2px); border-color: rgba(244,63,94,.25); }
+    .khair-gold-item .g-label { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+    .khair-gold-item .g-value { font-size: 18px; font-weight: 700; margin-top: 5px; color: var(--ink); }
+    .khair-gold-item .g-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+    .khair-gold-total {
+      display: flex; align-items: baseline; justify-content: space-between;
+      padding-top: 12px; border-top: 1px solid var(--border);
     }
-    @media (max-width: 540px) {
-      .khair-grid.k4, .khair-grid.k3, .khair-grid.k2e { grid-template-columns: 1fr; }
+    .khair-gold-total .label { font-size: 11.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+    .khair-gold-total .value { font-size: 18px; font-weight: 700; color: var(--ink); }
+    .khair-gold-total .delta { font-size: 12.5px; font-weight: 700; color: var(--success); margin-right: 10px; }
+
+    /* Responsive breakpoints matching your HTML */
+    @media (max-width: 960px) {
+      .khair-kpi-row { grid-template-columns: repeat(2, 1fr); }
+      .khair-grid-2 { grid-template-columns: 1fr; }
+      .khair-hero { padding: 10px 16px; }
+    }
+    @media (max-width: 520px) {
+      .khair-kpi-row { grid-template-columns: 1fr; }
       .khair-gold-grid { grid-template-columns: 1fr; }
-      .khair-month-grid { grid-template-columns: repeat(3, 1fr); }
-      .khair-hero { padding: 10px 14px; gap: 10px; }
-      .khair-brand { font-size: 15px; }
-      .khair-brand-mark { width: 26px; height: 26px; font-size: 12px; }
-      .khair-nav a { padding: 6px 9px; font-size: 12px; }
-      .khair-row { grid-template-columns: 22px 1fr auto; gap: 8px; padding: 9px 10px; }
-      .khair-row .khair-badge { display: none; }
+      .khair-top-right .khair-pill { display: none; }
+      .khair-hero { gap: 8px; }
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
@@ -578,34 +622,56 @@ def inject_css():
 
 
 # ═══════════════════════════════════════════════════════════════
-# SESSION STATE
+# SESSION STATE & INIT
 # ═══════════════════════════════════════════════════════════════
 if "page" not in st.session_state:
     st.session_state.page = "dashboard"
 if "theme" not in st.session_state:
     st.session_state.theme = "dark"
 
+# Handle URL query param for page navigation
+qp = st.query_params
+if "page" in qp and qp["page"] in {"dashboard", "members", "ledger", "gold", "reminders", "reports"}:
+    st.session_state.page = qp["page"]
+
+# Handle URL query param for theme (light / dark)
+if "theme" in qp:
+    st.session_state.theme = qp["theme"]
+elif "toggle_theme" in qp:
+    st.session_state.theme = "light" if st.session_state.theme == "dark" else "dark"
+    st.query_params.clear()
+    st.query_params["page"] = st.session_state.page
+
 inject_css()
 if st.session_state.theme == "light":
     st.html('<script>document.body.classList.add("khair-light");</script>')
 
-# ── Load data once per session ──
-if "sheet_data" not in st.session_state:
+# Load data once per session
+if "sheet_data" not in st.session_state or st.session_state.get("force_refresh"):
+    st.session_state.force_refresh = False
     try:
+        if st.session_state.get("clear_cache"):
+            fetch_sheet.clear()
+            fetch_gold.clear()
+            st.session_state.clear_cache = False
         st.session_state.sheet_data = fetch_sheet()
         st.session_state.sheet_error = None
     except Exception as e:
         st.session_state.sheet_data = None
         st.session_state.sheet_error = str(e)
 
-if "gold_data" not in st.session_state:
+if "gold_data" not in st.session_state or st.session_state.get("force_refresh"):
     try:
         st.session_state.gold_data = fetch_gold()
     except Exception:
         st.session_state.gold_data = None
 
+data = st.session_state.get("sheet_data")
+err = st.session_state.get("sheet_error")
+gold = st.session_state.get("gold_data")
+
 # ═══════════════════════════════════════════════════════════════
-# TOPBAR
+# TOPBAR + ACTIONS (HTML + streamlit buttons in the bar)
 # ═══════════════════════════════════════════════════════════════
 def render_topbar():
     pages = [
@@ -621,6 +687,7 @@ def render_topbar():
         f'<a href="?page={slug}" class="{"active" if slug == current else ""}">{label}</a>'
         for slug, label in pages
     )
+    theme_icon = "☀" if st.session_state.theme == "light" else "◐"
     st.html(f"""
     <div class="khair-hero">
       <div class="khair-brand">
@@ -629,94 +696,28 @@ def render_topbar():
         <span class="ar">خير</span>
       </div>
       <div class="khair-nav">{nav_html}</div>
-      <span class="khair-live"><span class="dot"></span> Live</span>
+      <div class="khair-top-right">
+        <span class="khair-pill"><span class="khair-live-dot"></span> Live · {month_label(data["months"][-1]) if data else "Loading"}</span>
+        <a class="khair-btn icon" href="?page={current}&toggle_theme=1" title="Toggle theme">{theme_icon}</a>
+        <a class="khair-btn" href="?page={current}&refresh=1" title="Refresh data">↻ Refresh</a>
+        <a class="khair-btn primary" href="?page=reminders" title="Share update">↗ Share update</a>
+      </div>
     </div>
     """)
+    # Handle refresh query param
+    if "refresh" in qp:
+        st.cache_data.clear()
+        st.session_state.pop("sheet_data", None)
+        st.session_state.pop("gold_data", None)
+        st.query_params.clear()
+        st.query_params["page"] = st.session_state.page
+        st.rerun()
 
-    # Handle query param navigation
-    qp = st.query_params
-    if "page" in qp and qp["page"] in [p[0] for p in pages]:
-        st.session_state.page = qp["page"]
-
-    # Real action buttons
-    cols = st.columns([6, 1, 1, 1.3], vertical_alignment="center")
-    with cols[1]:
-        theme_icon = "☀" if st.session_state.theme == "light" else "☾"
-        if st.button(theme_icon, help="Toggle theme", key="theme_btn"):
-            st.session_state.theme = "light" if st.session_state.theme == "dark" else "dark"
-            st.rerun()
-    with cols[2]:
-        if st.button("↻", help="Refresh data", key="refresh_btn"):
-            st.cache_data.clear()
-            st.session_state.pop("sheet_data", None)
-            st.session_state.pop("gold_data", None)
-            st.rerun()
-    with cols[3]:
-        st.button("↗ Share", type="primary", key="share_btn")
-
-
-# ═══════════════════════════════════════════════════════════════
-# SHARED RENDER HELPERS
-# ═══════════════════════════════════════════════════════════════
-def kpi_html(label, value, icon="✦", hint="", currency="BHD",
-             featured=False, value_color=None, signed=False):
-    style = f"color:{value_color};" if value_color else ""
-    cls = "khair-kpi primary" if featured else "khair-kpi"
-    display = f"{value:+,.2f}" if signed else f"{value:,.2f}"
-    return f"""
-      <div class="{cls}">
-        <div class="head">
-          <div class="label">{label}</div>
-          <div class="ic">{icon}</div>
-        </div>
-        <div class="value" style="{style}">
-          <span class="cur">{currency}</span>
-          <span>{display}</span>
-        </div>
-        <div class="hint">{hint}</div>
-      </div>
-    """
-
-
-def pending_row_html(rank, name, months, due, is_top):
-    month_str = " · ".join(m.split("-")[0] for m in months)
-    badge_cls = "danger" if len(months) >= 3 else "warn"
-    return f"""
-      <div class="khair-row {'top' if is_top else ''}">
-        <div class="rank">{rank}</div>
-        <div>
-          <div class="name">{name}</div>
-          <div class="months">{month_str}</div>
-        </div>
-        <span class="khair-badge {badge_cls}">{len(months)} mo</span>
-        <span class="khair-amount">BHD {due:.0f}</span>
-      </div>
-    """
-
-
-# ═══════════════════════════════════════════════════════════════
-# PAGE HEADER
-# ═══════════════════════════════════════════════════════════════
-def page_header(eyebrow, title, subtitle=""):
-    sub = f'<p class="khair-sub">{subtitle}</p>' if subtitle else ""
-    st.html(f"""
-    <div style="margin: 0 0 18px">
-      <div class="khair-eyebrow">{eyebrow}</div>
-      <h1 class="khair-h1">{title}</h1>
-      {sub}
-    </div>
-    """)
-
-
-# ═══════════════════════════════════════════════════════════════
-# MAIN
-# ═══════════════════════════════════════════════════════════════
 render_topbar()
 
-data = st.session_state.get("sheet_data")
-err = st.session_state.get("sheet_error")
-gold = st.session_state.get("gold_data")
-
+# ═══════════════════════════════════════════════════════════════
+# SHARED COMPUTED VALUES
+# ═══════════════════════════════════════════════════════════════
 if data is None:
     st.error(f"Couldn't load the Google Sheet. {err or ''}")
     st.info("Check the URL in `SHEET_CSV_URL` at the top of `app.py`. "
@@ -759,26 +760,42 @@ page = st.session_state.page
 # PAGE: DASHBOARD
 # ═══════════════════════════════════════════════════════════════
 if page == "dashboard":
-    page_header(
-        "Group Fund · " + month_label(selected_month),
-        "Dashboard",
-        f"Connected to Google Sheets · refreshed {data['loaded_at']:%d %b %Y at %H:%M}",
-    )
-
     st.html(f"""
-    <div class="khair-grid k4">
-      {kpi_html("Total collected", total_collected, "✦", f"Across all months · {total} members", featured=True)}
-      {kpi_html("This month", month_collected, "◷", f"{paid} of {total} paid")}
-      {kpi_html("Outstanding", due_amount, "!", f"{due_count} members to follow up", value_color="var(--danger)")}
-      {kpi_html("Gold P/L", gold_pnl, "◆", f"{gold_pct:+.1f}% vs cost" if gold_cost else "Rate unavailable", value_color="var(--warn)", signed=True)}
-    </div>
+    <div class="khair-eyebrow">Group Fund · {month_label(selected_month)}</div>
+    <h1 class="khair-title">Dashboard</h1>
+    <p class="khair-sub">Connected to Google Sheets · refreshed {data['loaded_at']:%d %b %Y at %H:%M}</p>
     """)
 
-    # Chart + ring
-    st.html('<div class="khair-grid k2">')
+    # KPI Row
+    st.html(f"""
+    <section class="khair-kpi-row">
+      <div class="khair-kpi primary" style="animation-delay:0ms">
+        <div class="head"><div class="label">Total collected</div><div class="ic">✦</div></div>
+        <div class="value"><span class="cur">BHD</span><span>{total_collected:,.2f}</span></div>
+        <div class="hint">Across all months · {total} members</div>
+      </div>
+      <div class="khair-kpi" style="animation-delay:60ms">
+        <div class="head"><div class="label">This month</div><div class="ic">◷</div></div>
+        <div class="value"><span class="cur">BHD</span><span>{month_collected:,.2f}</span></div>
+        <div class="hint">{paid} of {total} paid</div>
+      </div>
+      <div class="khair-kpi danger" style="animation-delay:120ms">
+        <div class="head"><div class="label">Outstanding</div><div class="ic">!</div></div>
+        <div class="value"><span class="cur">BHD</span><span>{due_amount:,.2f}</span></div>
+        <div class="hint">{due_count} members to follow up</div>
+      </div>
+      <div class="khair-kpi warn" style="animation-delay:180ms">
+        <div class="head"><div class="label">Gold P/L</div><div class="ic">◆</div></div>
+        <div class="value"><span class="cur">{"+BHD" if gold_pnl >= 0 else "-BHD"}</span><span>{abs(gold_pnl):,.2f}</span></div>
+        <div class="hint">{gold_pct:+.1f}% vs cost</div>
+      </div>
+    </section>
+    """)
+
+    # Trend + Ring row
+    st.html('<div class="khair-grid-2">')
     with st.container():
-        st.html('<div class="khair-card"><h3>Collection trend</h3>'
-                '<div class="sub">Monthly contributions vs target</div></div>')
+        st.html('<div class="khair-card"><h3>Collection trend</h3><div class="sub">Monthly contributions vs target</div></div>')
         chart_df = data["monthly"].melt(
             id_vars=["Month"],
             value_vars=["Collected (BHD)", "Expected (BHD)"],
@@ -804,55 +821,90 @@ if page == "dashboard":
                             titleColor="#7B92B5", domainColor="#1A2B4D", tickColor="#1A2B4D")
         )
         st.altair_chart(chart, width="stretch")
-    st.html('</div>')
-
-    # Progress + gold
-    st.html(f"""
-    <div class="khair-grid k2e">
-      <div class="khair-card">
-        <h3>Monthly progress</h3>
-        <div class="sub">{month_label(selected_month)}</div>
-        <div class="khair-ring-wrap">
-          <div class="khair-ring" style="--p:{round(completion*100)}%"><span>{round(completion*100)}%</span></div>
-          <div class="khair-ring-info">
-            <div class="big">{paid} of {total} paid</div>
-            <div class="small">{due_count} pending · BHD {due_amount:,.0f}</div>
-            <div class="khair-bar"><div style="width:{round(completion*100)}%"></div></div>
+    with st.container():
+        pct = round(completion * 100)
+        st.html(f"""
+        <div class="khair-card">
+          <h3>Monthly progress</h3>
+          <div class="sub">{month_label(selected_month)}</div>
+          <div class="khair-ring-wrap">
+            <div class="khair-ring" style="--p:{pct}%"><span>{pct}%</span></div>
+            <div class="khair-ring-info">
+              <div class="big">{paid} of {total} paid</div>
+              <div class="small">{due_count} members pending · BHD {due_amount:,.0f}</div>
+              <div class="khair-bar"><div style="width:{pct}%"></div></div>
+            </div>
           </div>
         </div>
-      </div>
-      <div class="khair-card">
-        <h3>Gold portfolio</h3>
-        <div class="sub">Live Bahrain rates · estimated</div>
-        {"".join(f'''
-          <div class="khair-gold-grid">
-            {''.join(f'<div class="khair-gold-item"><div class="g-label">{p["Holding"]} · {p["Weight"]:g}g</div><div class="g-value">BHD {p["Value"]:,.2f}</div><div class="g-sub">BHD {p["Rate"]:.2f}/g · P/L {p["P/L"]:+.2f}</div></div>' for p in positions)}
-          </div>
-          <div class="khair-gold-total">
-            <span class="label">Total value</span>
-            <div><span class="delta">{sum(p["P/L"] for p in positions):+,.2f}</span>
-            <span class="value">BHD {sum(p["Value"] for p in positions):,.2f}</span></div>
-          </div>
-        ''' if positions else '<div class="small" style="color:var(--muted)">Add Gold 22k / 24k values in the sheet</div>')}
-      </div>
-    </div>
-    """)
+        """)
+    st.html('</div>')
 
-    # Pending
-    st.html('<div class="khair-card"><h3>Most pending members</h3>'
-            f'<div class="sub">Through {month_label(selected_month)}</div>')
-    if not pending:
-        st.success(f"Everyone is paid through {month_label(selected_month)}. 🎉")
-    else:
+    # Pending + Gold row
+    st.html('<div class="khair-grid-2">')
+    with st.container():
+        rows_html = ""
         for i, d in enumerate(pending[:8]):
-            st.html(pending_row_html(i + 1, d["Name"], d["Months"], d["Amount due"], i < 2))
+            month_str = " · ".join(m.split("-")[0] for m in d["Months"])
+            badge_cls = "danger" if d["Unpaid months"] >= 3 else "warn"
+            rows_html += f"""
+            <div class="khair-list-row {'top' if i < 2 else ''}">
+              <div class="khair-rank">{i + 1}</div>
+              <div>
+                <div class="name">{d['Name']}</div>
+                <div class="months">{month_str}</div>
+              </div>
+              <span class="khair-badge {badge_cls}">{d['Unpaid months']} months</span>
+              <span class="khair-amount">BHD {d['Amount due']:.0f}</span>
+            </div>
+            """
+        if not pending:
+            rows_html = '<div class="khair-sub">Everyone is paid through the selected month. 🎉</div>'
+        st.html(f"""
+        <div class="khair-card">
+          <h3>Most pending members</h3>
+          <div class="sub">Through {month_label(selected_month)}</div>
+          <div class="khair-list">{rows_html}</div>
+        </div>
+        """)
+    with st.container():
+        gold_html = ""
+        if positions:
+            items = "".join(
+                f'<div class="khair-gold-item"><div class="g-label">{p["Holding"]} · {p["Weight"]:g}g</div>'
+                f'<div class="g-value">BHD {p["Value"]:,.2f}</div>'
+                f'<div class="g-sub">BHD {p["Rate"]:.2f}/g</div></div>'
+                for p in positions
+            )
+            gold_html = f"""
+            <div class="khair-gold-grid">{items}</div>
+            <div class="khair-gold-total">
+              <span class="label">Total value</span>
+              <div>
+                <span class="delta">{"+BHD" if gold_pnl >= 0 else "-BHD"} {abs(gold_pnl):,.2f}</span>
+                <span class="value">BHD {sum(p["Value"] for p in positions):,.2f}</span>
+              </div>
+            </div>
+            """
+        else:
+            gold_html = '<div class="khair-sub">Add Gold 22k / Gold 24k values to the sheet.</div>'
+        st.html(f"""
+        <div class="khair-card">
+          <h3>Gold portfolio</h3>
+          <div class="sub">Live Bahrain rates · estimated</div>
+          {gold_html}
+        </div>
+        """)
     st.html('</div>')
 
 # ═══════════════════════════════════════════════════════════════
 # PAGE: MEMBERS
 # ═══════════════════════════════════════════════════════════════
 elif page == "members":
-    page_header("Members", "Members", "Search, filter, inspect payment history.")
+    st.html(f"""
+    <div class="khair-eyebrow">Members · {month_label(selected_month)}</div>
+    <h1 class="khair-title">Members</h1>
+    <p class="khair-sub">Search, filter, and inspect payment history.</p>
+    """)
 
     c1, c2, c3 = st.columns([1.4, 1, 1])
     with c1:
@@ -872,6 +924,7 @@ elif page == "members":
     view["Contributed"] = members[months].sum(axis=1)
     view["This month"] = members[sel_month].map(lambda a: "Paid" if a > 0 else "Pending")
     view["Outstanding"] = uc.values * fee
+
     if search.strip():
         view = view[view["Name"].str.contains(search.strip(), case=False, na=False)]
     if status == "Pending":
@@ -881,7 +934,7 @@ elif page == "members":
     view = view.sort_values("Unpaid", ascending=False)
 
     st.dataframe(
-        view, hide_index=True, height=440,
+        view, hide_index=True, height=440, use_container_width=True,
         column_config={
             "Registration fee": st.column_config.NumberColumn("Reg fee", format="%.2f"),
             "Contributed": st.column_config.NumberColumn("Contributed", format="%.2f"),
@@ -918,16 +971,19 @@ elif page == "members":
 # PAGE: LEDGER
 # ═══════════════════════════════════════════════════════════════
 elif page == "ledger":
-    page_header("Ledger · " + month_label(selected_month), "Fund ledger",
-                "Values read from the ledger rows in the source sheet.")
+    st.html(f"""
+    <div class="khair-eyebrow">Ledger · {month_label(selected_month)}</div>
+    <h1 class="khair-title">Fund ledger</h1>
+    <p class="khair-sub">Values read from the ledger rows in the source sheet.</p>
+    """)
     ledger = data["ledger"]
     st.html(f"""
-    <div class="khair-grid k4">
-      {kpi_html("Balance", ledger.get("balance", 0) or 0, "◇", "From ledger", featured=True)}
-      {kpi_html("Total collection", ledger.get("total collection", 0) or 0, "✦", "All months")}
-      {kpi_html("Total outstanding", ledger.get("total outstanding", 0) or 0, "!", "Pending", value_color="var(--danger)")}
-      {kpi_html("Gold", ledger.get("gold", 0) or 0, "◆", "From ledger", value_color="var(--warn)")}
-    </div>
+    <section class="khair-kpi-row">
+      <div class="khair-kpi primary"><div class="head"><div class="label">Balance</div><div class="ic">◇</div></div><div class="value"><span class="cur">BHD</span><span>{ledger.get("balance", 0) or 0:,.2f}</span></div><div class="hint">From ledger</div></div>
+      <div class="khair-kpi"><div class="head"><div class="label">Total collection</div><div class="ic">✦</div></div><div class="value"><span class="cur">BHD</span><span>{ledger.get("total collection", 0) or 0:,.2f}</span></div><div class="hint">All months</div></div>
+      <div class="khair-kpi danger"><div class="head"><div class="label">Total outstanding</div><div class="ic">!</div></div><div class="value"><span class="cur">BHD</span><span>{ledger.get("total outstanding", 0) or 0:,.2f}</span></div><div class="hint">Pending</div></div>
+      <div class="khair-kpi warn"><div class="head"><div class="label">Gold</div><div class="ic">◆</div></div><div class="value"><span class="cur">BHD</span><span>{ledger.get("gold", 0) or 0:,.2f}</span></div><div class="hint">From ledger</div></div>
+    </section>
     """)
     st.markdown("### Ledger breakdown")
     for label, key in [
@@ -947,39 +1003,48 @@ elif page == "ledger":
 # PAGE: GOLD
 # ═══════════════════════════════════════════════════════════════
 elif page == "gold":
-    page_header("Gold portfolio", "Gold",
-                f"Live Bahrain rates · {gold['rate_date'] if gold else 'unavailable'}")
+    st.html(f"""
+    <div class="khair-eyebrow">Gold portfolio</div>
+    <h1 class="khair-title">Gold</h1>
+    <p class="khair-sub">Live Bahrain rates · {gold["rate_date"] if gold else "unavailable"}</p>
+    """)
     if not gold:
         st.warning("Gold rates unavailable. Try Refresh.")
-        st.stop()
-    if not positions:
+    elif not positions:
         st.info("Add numeric purchase values next to Gold 22k and Gold 24k in the sheet.")
-        st.stop()
-    total_val = sum(p["Value"] for p in positions)
-    total_pnl = sum(p["P/L"] for p in positions)
-    total_pct = total_pnl / gold_cost * 100 if gold_cost else 0
-    st.html(f"""
-    <div class="khair-grid k3">
-      {kpi_html("Combined gold value", total_val, "◉", "Current Bahrain rate", featured=True)}
-      {kpi_html("Combined P/L", total_pnl, "◆", f"{total_pct:+.2f}% vs cost", value_color="var(--warn)", signed=True)}
-      {kpi_html("P/L per member", total_pnl / total, "◇", f"Equal share across {total}", value_color="var(--warn)", signed=True)}
-    </div>
-    """)
-    for p in positions:
-        with st.container(border=True):
-            cc = st.columns([1.4, 1, 1, 1, 1])
-            cc[0].markdown(f"**{p['Holding']}**  \n{p['Weight']:g} g")
-            cc[1].metric("Live rate", f"BHD {p['Rate']:.2f}/g")
-            cc[2].metric("Purchase", f"BHD {p['Purchase rate']:.2f}/g")
-            cc[3].metric("Value", f"BHD {p['Value']:,.2f}")
-            cc[4].metric("P/L", f"{p['P/L']:+,.2f}", delta=f"{p['P/L %']:+.2f}%")
+    else:
+        total_val = sum(p["Value"] for p in positions)
+        total_pnl = sum(p["P/L"] for p in positions)
+        total_pct = total_pnl / gold_cost * 100 if gold_cost else 0
+        st.html(f"""
+        <section class="khair-kpi-row" style="grid-template-columns: repeat(3, 1fr);">
+          <div class="khair-kpi primary"><div class="head"><div class="label">Combined gold value</div><div class="ic">◉</div></div><div class="value"><span class="cur">BHD</span><span>{total_val:,.2f}</span></div><div class="hint">Current rate</div></div>
+          <div class="khair-kpi warn"><div class="head"><div class="label">Combined P/L</div><div class="ic">◆</div></div><div class="value"><span class="cur">{"+BHD" if total_pnl >= 0 else "-BHD"}</span><span>{abs(total_pnl):,.2f}</span></div><div class="hint">{total_pct:+.2f}% vs cost</div></div>
+          <div class="khair-kpi warn"><div class="head"><div class="label">P/L per member</div><div class="ic">◇</div></div><div class="value"><span class="cur">{"+BHD" if total_pnl >= 0 else "-BHD"}</span><span>{abs(total_pnl / total):,.2f}</span></div><div class="hint">Equal share across {total}</div></div>
+        </section>
+        """)
+        for p in positions:
+            st.html(f"""
+            <div class="khair-card" style="margin-bottom:12px">
+              <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px">
+                <div><strong>{p['Holding']}</strong> · {p['Weight']:g} g</div>
+                <div>Live: <strong>BHD {p['Rate']:.2f}/g</strong></div>
+                <div>Purchase: <strong>BHD {p['Purchase rate']:.2f}/g</strong></div>
+                <div>Value: <strong>BHD {p['Value']:,.2f}</strong></div>
+                <div>P/L: <strong style="color:var(--success)">{p['P/L']:+,.2f}</strong></div>
+              </div>
+            </div>
+            """)
 
 # ═══════════════════════════════════════════════════════════════
 # PAGE: REMINDERS
 # ═══════════════════════════════════════════════════════════════
 elif page == "reminders":
-    page_header("Reminders · " + month_label(selected_month), "Reminders",
-                "Send group updates and personal reminders.")
+    st.html(f"""
+    <div class="khair-eyebrow">Reminders · {month_label(selected_month)}</div>
+    <h1 class="khair-title">Reminders</h1>
+    <p class="khair-sub">Send group updates and personal reminders.</p>
+    """)
     iban = data.get("iban_no", "")
     tab_group, tab_personal, tab_email = st.tabs(["Group update", "Personal reminder", "Email reminder"])
 
@@ -999,9 +1064,7 @@ elif page == "reminders":
                          ", ".join(f"{d['Name']} ({d['Unpaid months']} mo)" for d in pending[:20]))
         lines += ["", "Thanks and Regards,", "Khair Group Fund"]
         msg = st.text_area("Message preview", value="\n".join(lines), height=260, key="group_msg")
-        st.link_button("Open WhatsApp draft",
-                       f"https://wa.me/?text={quote(msg)}",
-                       type="primary")
+        st.link_button("Open WhatsApp draft", f"https://wa.me/?text={quote(msg)}", type="primary")
 
     with tab_personal:
         if not pending:
@@ -1069,8 +1132,11 @@ elif page == "reminders":
 # PAGE: REPORTS
 # ═══════════════════════════════════════════════════════════════
 elif page == "reports":
-    page_header("Reports · " + month_label(selected_month), "Reports",
-                "Download CSV summaries.")
+    st.html(f"""
+    <div class="khair-eyebrow">Reports · {month_label(selected_month)}</div>
+    <h1 class="khair-title">Reports</h1>
+    <p class="khair-sub">Download CSV summaries.</p>
+    """)
     report = members[["Name", "Registration fee"]].copy()
     report["Paid"] = members[months_to_date].gt(0).sum(axis=1)
     report["Unpaid"] = unpaid_counts.values
