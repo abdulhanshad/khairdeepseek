@@ -553,7 +553,6 @@ def inject_css():
       background: var(--surface-2) !important; color: var(--muted) !important;
       border-bottom: 1px solid var(--border) !important;
     }
-    /* Force all filter widgets to respect app theme (not OS theme) */
     .stTextInput input, .stTextArea textarea, .stNumberInput input,
     .stSelectbox [data-baseweb="select"] > div, .stMultiSelect [data-baseweb="select"] > div,
     [data-baseweb="input"], [data-baseweb="textarea"], [data-baseweb="select"] > div,
@@ -626,13 +625,10 @@ def inject_css():
       border: 1px solid var(--border) !important; border-radius: 9px !important;
       padding: 7px 13px !important;
     }
-    /* Force Altair chart backgrounds & text to match our theme */
     .stVegaLiteChart, .stVegaLiteChart * { color: var(--ink) !important; }
     .stVegaLiteChart svg { background: transparent !important; }
     canvas, .stVegaLiteChart canvas { background: transparent !important; }
-    /* Radio / checkbox text */
     .stRadio label, .stCheckbox label { color: var(--ink) !important; }
-    /* Segmented control */
     [data-baseweb="button-group"] button {
       background: var(--surface) !important; color: var(--muted) !important;
       border-color: var(--border) !important;
@@ -1071,70 +1067,131 @@ def inject_css():
       font-size: 13px;
     }
 
-    /* ═══ GOLD 3-TILE ROW ═══ */
+    /* ═══ GOLD PREMIUM HERO TILES ═══ */
+    .khair-gold-hero-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    .khair-gold-tile {
+      position: relative;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+      animation: fadeUp .55s var(--ease) both;
+      transition: transform .3s var(--ease), box-shadow .3s var(--ease), border-color .3s var(--ease);
+      color: var(--ink);
+      min-width: 0;
+      overflow: hidden;
+    }
+    .khair-gold-tile::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--primary-bright), transparent);
+      transform: scaleX(0);
+      transform-origin: center;
+      transition: transform .5s var(--ease);
+    }
+    .khair-gold-tile:hover::before { transform: scaleX(1); }
+    .khair-gold-tile:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-lg);
+      border-color: color-mix(in srgb, var(--primary-bright) 40%, var(--border));
+    }
+    .khair-gold-tile.gain {
+      border-color: rgba(5,150,105,.4);
+      background:
+        radial-gradient(ellipse at top right, rgba(5,150,105,.18), transparent 70%),
+        linear-gradient(135deg, color-mix(in srgb, var(--success) 8%, var(--surface)) 0%, var(--surface) 100%);
+      box-shadow: 0 0 32px rgba(5,150,105,.14), var(--shadow-md);
+    }
+    .khair-gold-tile.loss {
+      border-color: rgba(220,38,38,.4);
+      background:
+        radial-gradient(ellipse at top right, rgba(220,38,38,.18), transparent 70%),
+        linear-gradient(135deg, color-mix(in srgb, var(--danger) 8%, var(--surface)) 0%, var(--surface) 100%);
+      box-shadow: 0 0 32px rgba(220,38,38,.14), var(--shadow-md);
+    }
+    .khair-gold-tile .gt-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .khair-gold-tile .gt-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .khair-gold-tile .gt-value {
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: -.8px;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      flex-wrap: wrap;
+      line-height: 1.05;
+    }
+    .khair-gold-tile .gt-value .cur {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .khair-gold-tile .gt-hint {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 10px;
+      line-height: 1.4;
+    }
+    .khair-gold-tile .gt-hint strong { color: var(--ink); }
+    .khair-pl-icon {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: .04em;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .khair-pl-icon.gain {
+      background: var(--success-soft);
+      color: var(--success);
+      border: 1px solid rgba(5,150,105,.35);
+    }
+    .khair-pl-icon.loss {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border: 1px solid rgba(220,38,38,.35);
+    }
+    .khair-pl-icon .arrow {
+      display: inline-block;
+      animation: arrowBob 1.8s ease-in-out infinite;
+      font-size: 13px;
+    }
+
     .khair-gold-row {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 12px;
       margin-bottom: 14px;
-    }
-    .khair-gold-tile {
-      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
-      padding: 16px; box-shadow: var(--shadow-sm);
-      animation: fadeUp .55s var(--ease) both;
-      transition: transform .25s var(--ease), box-shadow .25s var(--ease), border-color .25s var(--ease);
-      color: var(--ink); min-width: 0; position: relative; overflow: hidden;
-    }
-    .khair-gold-tile:hover {
-      transform: translateY(-2px); box-shadow: var(--shadow-md);
-      border-color: color-mix(in srgb, var(--primary-bright) 30%, var(--border));
-    }
-    .khair-gold-tile.gain {
-      border-color: rgba(5,150,105,.35);
-      background: linear-gradient(135deg, color-mix(in srgb, var(--success) 6%, var(--surface)) 0%, var(--surface) 100%);
-    }
-    .khair-gold-tile.loss {
-      border-color: rgba(220,38,38,.35);
-      background: linear-gradient(135deg, color-mix(in srgb, var(--danger) 6%, var(--surface)) 0%, var(--surface) 100%);
-    }
-    .khair-gold-tile .gt-head {
-      display: flex; align-items: center; justify-content: space-between;
-      gap: 8px; margin-bottom: 10px; flex-wrap: wrap;
-    }
-    .khair-gold-tile .gt-label {
-      font-size: 10.5px; font-weight: 600; letter-spacing: .08em;
-      text-transform: uppercase; color: var(--muted);
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-    .khair-gold-tile .gt-value {
-      font-size: 22px; font-weight: 800; letter-spacing: -.6px;
-      color: var(--ink); font-variant-numeric: tabular-nums;
-      display: flex; align-items: baseline; gap: 5px; flex-wrap: wrap;
-    }
-    .khair-gold-tile .gt-value .cur {
-      font-size: 11px; font-weight: 600; color: var(--muted);
-    }
-    .khair-gold-tile .gt-hint {
-      font-size: 11.5px; color: var(--muted); margin-top: 6px;
-    }
-    /* P/L icon chip inside tile */
-    .khair-pl-icon {
-      display: inline-flex; align-items: center; gap: 4px;
-      padding: 3px 9px; border-radius: 999px;
-      font-size: 10.5px; font-weight: 700; letter-spacing: .02em;
-      white-space: nowrap; flex-shrink: 0;
-    }
-    .khair-pl-icon.gain {
-      background: var(--success-soft); color: var(--success);
-      border: 1px solid rgba(5,150,105,.3);
-    }
-    .khair-pl-icon.loss {
-      background: var(--danger-soft); color: var(--danger);
-      border: 1px solid rgba(220,38,38,.3);
-    }
-    .khair-pl-icon .arrow {
-      display: inline-block; animation: arrowBob 1.8s ease-in-out infinite;
-      font-size: 12px;
     }
 
     .khair-gold-top {
@@ -1229,7 +1286,6 @@ def inject_css():
     .khair-gold-item .g-value { font-size: 16px; font-weight: 700; margin-top: 4px; color: var(--ink); }
     .khair-gold-item .g-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
 
-    /* ═══ COMPACT MONTH-BY-MONTH ═══ */
     .khair-month-grid-compact {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(62px, 1fr));
@@ -1391,6 +1447,16 @@ def inject_css():
       opacity: 0;
     }
 
+    .khair-member-tiles {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .khair-member-tiles .khair-kpi { padding: 14px; }
+    .khair-member-tiles .khair-kpi .value { font-size: 22px; }
+    .khair-member-tiles .khair-kpi .hint { font-size: 11px; }
+
     .khair-quick-tiles {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1418,6 +1484,7 @@ def inject_css():
     @media (max-width: 960px) {
       .khair-kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 16px 0 14px; }
       .khair-quick-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .khair-gold-hero-row { grid-template-columns: 1fr 1fr; }
       .khair-gold-row { grid-template-columns: 1fr 1fr; }
       .khair-gold-top { grid-template-columns: 1fr; }
       .khair-grid-2, .khair-grid-3 { grid-template-columns: 1fr; }
@@ -1433,6 +1500,7 @@ def inject_css():
       .khair-ring span { font-size: 18px; }
       .khair-mini-ring { width: 50px; height: 50px; }
       .khair-mini-ring span { font-size: 12px; }
+      .khair-member-tiles { grid-template-columns: repeat(3, 1fr); gap: 8px; }
     }
 
     @media (max-width: 640px) {
@@ -1462,15 +1530,21 @@ def inject_css():
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 8px;
       }
+      .khair-gold-hero-row { grid-template-columns: 1fr; gap: 10px; }
       .khair-gold-row { grid-template-columns: 1fr; }
-      .khair-gold-tile { padding: 14px; }
-      .khair-gold-tile .gt-value { font-size: 20px; }
+      .khair-gold-tile { padding: 16px; }
+      .khair-gold-tile .gt-value { font-size: 24px; }
+      .khair-gold-tile .gt-label { font-size: 10px; }
       .khair-kpi { padding: 12px 12px 10px; border-radius: 12px; }
       .khair-kpi .label { font-size: 9.5px; }
       .khair-kpi .ic { width: 22px; height: 22px; font-size: 11px; }
       .khair-kpi .value { font-size: 20px; letter-spacing: -.4px; }
       .khair-kpi .value .cur { font-size: 10px; }
       .khair-kpi .hint { font-size: 10.5px; margin-top: 4px; }
+
+      .khair-member-tiles { grid-template-columns: 1fr; gap: 8px; }
+      .khair-member-tiles .khair-kpi { padding: 12px; }
+      .khair-member-tiles .khair-kpi .value { font-size: 20px; }
 
       .khair-quick-head { gap: 8px; margin-bottom: 10px; }
       .khair-quick-head .qh-name { font-size: 17px; max-width: 60vw; }
@@ -1558,7 +1632,9 @@ def inject_css():
     @media (max-width: 380px) {
       .khair-kpi-row { grid-template-columns: 1fr; gap: 8px; }
       .khair-quick-tiles { grid-template-columns: 1fr; gap: 8px; }
+      .khair-gold-hero-row { grid-template-columns: 1fr; }
       .khair-gold-row { grid-template-columns: 1fr; }
+      .khair-member-tiles { grid-template-columns: 1fr; }
       .khair-kpi .value { font-size: 22px; }
       .khair-brand { font-size: 14px; }
       .khair-nav a { padding: 5px 8px; font-size: 12px; }
@@ -1620,7 +1696,6 @@ if "view_month" in qp:
     st.rerun()
 
 if "refresh" in qp:
-    # Force full refresh
     fetch_sheet.clear()
     fetch_gold.clear()
     st.cache_data.clear()
@@ -1651,7 +1726,6 @@ st.html(f"""
 </script>
 """)
 
-# Load data
 if "sheet_data" not in st.session_state:
     try:
         st.session_state.sheet_data = fetch_sheet()
@@ -1748,7 +1822,6 @@ if positions:
 else:
     avg_live = avg_buy = spread = 0
 
-# Per-member gold share
 gold_pnl_per_member = gold_pnl / total if total else 0
 gold_share_cost = gold_cost / total if total else 0
 gold_share_value = gold_value / total if total else 0
@@ -1852,10 +1925,10 @@ def show_member_popup(name):
     unpaid_n = len(months_to_date) - paid_n
     total_paid = float(members.loc[members["Name"] == name, months].sum().sum())
 
-    # ═══ Gold holding for this member ═══
-    is_profit = gold_pnl_per_member >= 0
-    gold_badge_cls = "gain" if is_profit else "loss"
-    gold_arrow = "▲" if is_profit else "▼"
+    actual_fund_value = total_paid + gold_pnl_per_member
+    is_gain = gold_pnl_per_member >= 0
+    gold_badge_cls = "gain" if is_gain else "loss"
+    gold_arrow = "▲" if is_gain else "▼"
 
     st.html(f"""
     <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;
@@ -1870,50 +1943,43 @@ def show_member_popup(name):
     </div>
     """)
 
-    # 5 tiles: paid / pending / paid BHD / due / gold holding
     st.html(f"""
-    <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:18px">
-      <div class="khair-kpi success" style="--i:0;padding:14px">
-        <div class="head"><div class="label">Paid months</div><div class="ic">✓</div></div>
-        <div class="value" style="font-size:20px"><span>{paid_n}</span></div>
-        <div class="hint">of {len(months_to_date)}</div>
+    <div class="khair-member-tiles">
+      <div class="khair-kpi success" style="--i:0">
+        <div class="head"><div class="label">Paid</div><div class="ic">✓</div></div>
+        <div class="value"><span class="cur">BHD</span><span>{total_paid:,.2f}</span></div>
+        <div class="hint">{paid_n} of {len(months_to_date)} months paid</div>
       </div>
-      <div class="khair-kpi danger" style="--i:1;padding:14px">
-        <div class="head"><div class="label">Pending</div><div class="ic">!</div></div>
-        <div class="value" style="font-size:20px"><span>{unpaid_n}</span></div>
-        <div class="hint">behind</div>
-      </div>
-      <div class="khair-kpi primary" style="--i:2;padding:14px">
-        <div class="head"><div class="label">Paid</div><div class="ic">✦</div></div>
-        <div class="value" style="font-size:20px"><span class="cur">BHD</span><span>{total_paid:,.0f}</span></div>
-        <div class="hint">all months</div>
-      </div>
-      <div class="khair-kpi warn" style="--i:3;padding:14px">
+      <div class="khair-kpi warn" style="--i:1">
         <div class="head"><div class="label">Due</div><div class="ic">◆</div></div>
-        <div class="value" style="font-size:20px"><span class="cur">BHD</span><span>{unpaid_n * fee:,.0f}</span></div>
-        <div class="hint">{int(fee)}/mo</div>
+        <div class="value"><span class="cur">BHD</span><span>{unpaid_n * fee:,.2f}</span></div>
+        <div class="hint">{unpaid_n} month(s) pending</div>
       </div>
-      <div class="khair-kpi {'success' if is_profit else 'danger'}" style="--i:4;padding:14px">
-        <div class="head"><div class="label">Gold share</div><div class="ic">{gold_arrow}</div></div>
-        <div class="value" style="font-size:20px"><span class="cur">{"+BHD" if is_profit else "-BHD"}</span><span>{abs(gold_pnl_per_member):,.2f}</span></div>
-        <div class="hint">{"Profit" if is_profit else "Loss"} · share</div>
+      <div class="khair-kpi primary" style="--i:2">
+        <div class="head"><div class="label">Actual fund value</div><div class="ic">◈</div></div>
+        <div class="value"><span class="cur">BHD</span><span>{actual_fund_value:,.2f}</span></div>
+        <div class="hint">
+          Paid <strong>BHD {total_paid:,.2f}</strong>
+          <span style="color:{'var(--success)' if is_gain else 'var(--danger)'};font-weight:700">
+            {gold_pnl_per_member:+,.2f}
+          </span> gold P/L
+        </div>
       </div>
     </div>
     """)
 
-    # Gold holding detail strip
     st.html(f"""
     <div class="khair-card" style="padding:14px;margin-bottom:16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
       <span class="khair-pl-badge {gold_badge_cls}">
         <span class="arrow">{gold_arrow}</span>
-        {"PROFIT" if is_profit else "LOSS"}
+        {"PROFIT" if is_gain else "LOSS"}
       </span>
       <div style="flex:1;min-width:200px">
         <div style="font-size:12px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;font-weight:600">Gold holding (equal share)</div>
         <div style="font-size:13px;color:var(--ink);margin-top:4px">
           Cost <strong>BHD {gold_share_cost:,.2f}</strong> ·
           Value <strong>BHD {gold_share_value:,.2f}</strong> ·
-          P/L <strong style="color:{'var(--success)' if is_profit else 'var(--danger)'}">{gold_pnl_per_member:+,.2f}</strong>
+          P/L <strong style="color:{'var(--success)' if is_gain else 'var(--danger)'}">{gold_pnl_per_member:+,.2f}</strong>
         </div>
       </div>
     </div>
@@ -2084,7 +2150,6 @@ if page == "dashboard":
         value_vars=["Collected (BHD)", "Expected (BHD)"],
         var_name="Series", value_name="BHD",
     )
-    # Explicit theme colors — always match app theme, not OS theme
     if is_dark:
         axis_color = "#7B92B5"
         title_color = "#7B92B5"
@@ -2354,7 +2419,7 @@ elif page == "ledger":
         """)
 
 # ═══════════════════════════════════════════════════════════════
-# GOLD — 3 tiles row (Total P/L · 22K · 24K) each with P/L icon
+# GOLD — swapped: hero row first, KPIs below
 # ═══════════════════════════════════════════════════════════════
 elif page == "gold":
     st.html(f"""
@@ -2376,7 +2441,7 @@ elif page == "gold":
         hero_cls = "gain" if is_gain else "loss"
         arrow = "▲" if is_gain else "▼"
 
-        # 3-tile row: Total P/L · 22K · 24K — all with P/L icons
+        # ── Row 1: Premium hero tiles (Total P/L · 22K · 24K) ──
         tiles_html = f"""
         <div class="khair-gold-tile {hero_cls}">
           <div class="gt-head">
@@ -2390,7 +2455,9 @@ elif page == "gold":
             <span class="cur">{"+BHD" if is_gain else "-BHD"}</span>
             <span>{abs(total_pnl):,.2f}</span>
           </div>
-          <div class="gt-hint">{total_pct:+.2f}% vs cost · {total_val:,.2f} current value</div>
+          <div class="gt-hint">
+            <strong>{total_pct:+.2f}%</strong> vs cost · current value <strong>BHD {total_val:,.2f}</strong>
+          </div>
         </div>
         """
         for p in positions:
@@ -2410,11 +2477,14 @@ elif page == "gold":
                 <span class="cur">BHD</span>
                 <span>{p['Value']:,.2f}</span>
               </div>
-              <div class="gt-hint">Live {p['Rate']:.2f}/g · Buy {p['Purchase rate']:.2f}/g · Cost {p['Cost']:,.2f}</div>
+              <div class="gt-hint">
+                Live <strong>{p['Rate']:.2f}/g</strong> · Buy <strong>{p['Purchase rate']:.2f}/g</strong> · Cost <strong>BHD {p['Cost']:,.2f}</strong>
+              </div>
             </div>
             """
-        st.html(f'<div class="khair-gold-row">{tiles_html}</div>')
+        st.html(f'<div class="khair-gold-hero-row">{tiles_html}</div>')
 
+        # ── Row 2: KPI tiles (Amount & weight bought · Current value · P/L per member · P/L %) ──
         st.html(f"""
         <section class="khair-kpi-row">
           <div class="khair-kpi primary" style="--i:0">
