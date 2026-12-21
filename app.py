@@ -74,11 +74,6 @@ def cell_number(value):
 
 
 def normalize_status(val) -> str:
-    """Interpret any active/inactive signal → 'Active' or 'Inactive'.
-    Y, 1, yes, active, true, t, a  → Active
-    N, 0, no, inactive, false, f, i → Inactive
-    Empty → Active (default)
-    """
     if val is None:
         return "Active"
     s = str(val).strip().lower()
@@ -494,7 +489,7 @@ def fetch_gold():
 
 
 # ═══════════════════════════════════════════════════════════════
-# CSS — brighter canvas, reduced purple glow, last-update stamp
+# CSS — brighter canvas, reduced purple glow, compact month tiles
 # ═══════════════════════════════════════════════════════════════
 def inject_css():
     st.html("""
@@ -649,10 +644,7 @@ def inject_css():
     @keyframes breathe { 0%,100% { opacity:.4; } 50% { opacity:.75; } }
     @keyframes fadeUp { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
     @keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
-    @keyframes shimmer {
-      0% { left: -100%; }
-      60%, 100% { left: 130%; }
-    }
+    @keyframes shimmer { 0% { left: -100%; } 60%, 100% { left: 130%; } }
     @keyframes pulse {
       0%,100% { box-shadow: 0 0 0 0 var(--success); }
       50% { box-shadow: 0 0 0 5px transparent; }
@@ -682,7 +674,6 @@ def inject_css():
       100% { transform: translateX(-50%); }
     }
 
-    /* ═══ TOPBAR ═══ */
     .khair-hero {
       display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
       padding: 10px 20px; margin: 0 -1rem 0;
@@ -749,7 +740,6 @@ def inject_css():
     }
     .khair-btn.icon { padding: 6px; }
 
-    /* ═══ TICKER ═══ */
     .khair-ticker-wrap {
       position: relative;
       margin: 0 -1rem 20px;
@@ -809,7 +799,6 @@ def inject_css():
       background: linear-gradient(180deg, var(--primary-bright), var(--primary));
     }
 
-    /* ═══ LAST UPDATE STAMP ═══ */
     .khair-stamp {
       display: inline-flex; align-items: center; gap: 8px;
       padding: 7px 13px; border-radius: 999px;
@@ -1060,6 +1049,14 @@ def inject_css():
       display: inline-block; animation: arrowBob 1.8s ease-in-out infinite;
       font-size: 13px;
     }
+
+    /* ═══ GOLD HERO — compact, two-up ═══ */
+    .khair-gold-top {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
     .khair-gold-hero {
       background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
       padding: 14px; box-shadow: var(--shadow-sm);
@@ -1068,6 +1065,7 @@ def inject_css():
       animation: fadeUp .55s var(--ease) both;
       position: relative; overflow: hidden;
       min-height: 120px;
+      color: var(--ink);
     }
     .khair-gold-hero.gain {
       border-color: rgba(5,150,105,.35);
@@ -1089,6 +1087,49 @@ def inject_css():
       color: var(--ink); font-variant-numeric: tabular-nums;
     }
     .khair-gold-hero .gh-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    /* ═══ 22K / 24K HOLDING CARDS ═══ */
+    .khair-holding-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 16px; box-shadow: var(--shadow-sm);
+      animation: fadeUp .55s var(--ease) both;
+      transition: transform .25s var(--ease), box-shadow .25s var(--ease), border-color .25s var(--ease);
+      color: var(--ink); min-width: 0;
+      position: relative; overflow: hidden;
+    }
+    .khair-holding-card:hover {
+      transform: translateY(-2px); box-shadow: var(--shadow-md);
+      border-color: color-mix(in srgb, var(--primary-bright) 30%, var(--border));
+    }
+    .khair-holding-card.gain {
+      border-color: rgba(5,150,105,.35);
+      background: linear-gradient(135deg, color-mix(in srgb, var(--success) 6%, var(--surface)) 0%, var(--surface) 100%);
+    }
+    .khair-holding-card.loss {
+      border-color: rgba(220,38,38,.35);
+      background: linear-gradient(135deg, color-mix(in srgb, var(--danger) 6%, var(--surface)) 0%, var(--surface) 100%);
+    }
+    .khair-holding-card .hc-head {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; margin-bottom: 10px; flex-wrap: wrap;
+    }
+    .khair-holding-card .hc-name {
+      font-size: 15px; font-weight: 700; color: var(--ink);
+    }
+    .khair-holding-card .hc-weight {
+      font-size: 12px; font-weight: 600; color: var(--muted);
+      background: var(--surface-2); padding: 2px 8px; border-radius: 999px;
+    }
+    .khair-holding-card .hc-value {
+      font-size: 22px; font-weight: 800; letter-spacing: -.5px;
+      color: var(--ink); font-variant-numeric: tabular-nums;
+    }
+    .khair-holding-card .hc-meta {
+      display: flex; gap: 10px; flex-wrap: wrap;
+      margin-top: 8px; font-size: 11.5px; color: var(--muted);
+    }
+    .khair-holding-card .hc-meta strong { color: var(--ink); }
+
     .khair-gold-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
     .khair-gold-item {
       background: var(--surface-2); border-radius: 10px; padding: 12px;
@@ -1103,26 +1144,29 @@ def inject_css():
     .khair-gold-item .g-value { font-size: 16px; font-weight: 700; margin-top: 4px; color: var(--ink); }
     .khair-gold-item .g-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
 
-    .khair-month-grid {
+    /* ═══ COMPACT MONTH-BY-MONTH (member detail) ═══ */
+    .khair-month-grid-compact {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
-      gap: 8px;
+      grid-template-columns: repeat(auto-fill, minmax(62px, 1fr));
+      gap: 6px;
       margin-top: 10px;
     }
     .khair-mb {
       position: relative;
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px 8px 8px;
+      border-radius: 9px;
+      padding: 8px 4px 6px;
       overflow: hidden;
       animation: fadeUp .5s var(--ease) both;
-      animation-delay: calc(var(--i, 0) * 45ms);
+      animation-delay: calc(var(--i, 0) * 40ms);
       transition: transform .3s var(--ease), box-shadow .3s var(--ease), border-color .3s var(--ease);
+      text-align: center;
+      min-width: 0;
     }
     .khair-mb:hover {
-      transform: translateY(-4px) scale(1.02);
-      box-shadow: var(--shadow-lg);
+      transform: translateY(-2px) scale(1.03);
+      box-shadow: var(--shadow-md);
       border-color: color-mix(in srgb, var(--primary-bright) 35%, var(--border));
     }
     .khair-mb.paid {
@@ -1137,40 +1181,25 @@ def inject_css():
         var(--surface) 100%);
       border-color: rgba(220, 38, 38, .25);
     }
-    .khair-mb .mb-top {
-      display: flex; align-items: center; justify-content: space-between;
-      margin-bottom: 5px;
-    }
     .khair-mb .mb-month {
-      font-size: 9.5px; font-weight: 700; letter-spacing: .06em;
+      font-size: 9px; font-weight: 700; letter-spacing: .04em;
       text-transform: uppercase; color: var(--muted);
       overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      margin-bottom: 4px;
     }
+    .khair-mb .mb-status {
+      font-size: 10px; font-weight: 700; letter-spacing: -.1px;
+    }
+    .khair-mb.paid .mb-status { color: var(--success); }
+    .khair-mb.pending .mb-status { color: var(--danger); }
     .khair-mb .mb-dot {
-      width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0;
+      width: 5px; height: 5px; border-radius: 50%;
+      margin: 3px auto 0;
     }
-    .khair-mb.paid .mb-dot {
-      background: var(--success);
-      box-shadow: 0 0 6px var(--success);
-      animation: pulse 2s ease-in-out infinite;
-    }
-    .khair-mb.pending .mb-dot {
-      background: var(--danger);
-      box-shadow: 0 0 6px var(--danger);
-    }
-    .khair-mb .mb-value {
-      font-size: 17px; font-weight: 800; letter-spacing: -.4px;
-      line-height: 1.1; color: var(--ink);
-      font-variant-numeric: tabular-nums;
-    }
-    .khair-mb.paid .mb-value { color: var(--success); }
-    .khair-mb.pending .mb-value { color: var(--danger); }
-    .khair-mb .mb-label {
-      font-size: 10px; font-weight: 600; color: var(--muted);
-      margin-top: 3px;
-    }
+    .khair-mb.paid .mb-dot { background: var(--success); box-shadow: 0 0 5px var(--success); }
+    .khair-mb.pending .mb-dot { background: var(--danger); box-shadow: 0 0 5px var(--danger); }
     .khair-mb .mb-bottom-bar {
-      position: absolute; bottom: 0; left: 0; right: 0; height: 3px;
+      position: absolute; bottom: 0; left: 0; right: 0; height: 2.5px;
       background: var(--border); overflow: hidden;
     }
     .khair-mb .mb-bottom-bar > div {
@@ -1186,6 +1215,14 @@ def inject_css():
     .khair-mb.pending .mb-bottom-bar > div {
       background: linear-gradient(90deg, #DC2626, #EF4444, #DC2626);
       background-size: 200% 100%;
+    }
+
+    /* old month grid kept for reminder quick-view (full info) */
+    .khair-month-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
     }
 
     .khair-report-tile {
@@ -1297,6 +1334,7 @@ def inject_css():
     @media (max-width: 960px) {
       .khair-kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 16px 0 14px; }
       .khair-quick-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .khair-gold-top { grid-template-columns: 1fr; }
       .khair-grid-2, .khair-grid-3 { grid-template-columns: 1fr; }
       .khair-hero { padding: 10px 14px; gap: 8px; }
       .khair-nav { width: 100%; margin-left: 0; order: 3; overflow-x: auto; flex-wrap: nowrap; padding-bottom: 2px; }
@@ -1354,6 +1392,7 @@ def inject_css():
       .khair-card h3 { font-size: 13.5px; }
 
       .khair-grid-2, .khair-grid-3 { grid-template-columns: 1fr; gap: 10px; margin-bottom: 10px; }
+      .khair-gold-top { grid-template-columns: 1fr; gap: 10px; }
 
       .khair-ring-wrap { gap: 12px; }
       .khair-ring { width: 80px; height: 80px; }
@@ -1376,20 +1415,32 @@ def inject_css():
       .khair-list-row .months { font-size: 10.5px; }
       .khair-rank { width: 20px; height: 20px; font-size: 10px; }
 
+      .khair-month-grid-compact {
+        grid-template-columns: repeat(auto-fill, minmax(58px, 1fr));
+        gap: 5px;
+      }
+      .khair-mb { padding: 6px 3px 5px; }
+      .khair-mb .mb-month { font-size: 8.5px; }
+      .khair-mb .mb-status { font-size: 9px; }
+
       .khair-month-grid {
         grid-template-columns: repeat(auto-fill, minmax(85px, 1fr));
         gap: 6px;
       }
-      .khair-mb { padding: 8px 6px 6px; }
-      .khair-mb .mb-month { font-size: 9px; }
-      .khair-mb .mb-value { font-size: 15px; }
-      .khair-mb .mb-label { font-size: 9.5px; }
+      .khair-month-grid .khair-mb { padding: 8px 6px 6px; }
+      .khair-month-grid .khair-mb .mb-month { font-size: 9px; }
+      .khair-month-grid .khair-mb .mb-value { font-size: 15px; }
+      .khair-month-grid .khair-mb .mb-label { font-size: 9.5px; }
 
       .khair-gold-hero { padding: 12px; min-height: 100px; }
       .khair-gold-hero .gh-value { font-size: 20px; }
       .khair-gold-hero .gh-row { gap: 8px; }
       .khair-pl-badge { padding: 4px 8px; font-size: 10.5px; }
       .khair-pl-badge .arrow { font-size: 12px; }
+
+      .khair-holding-card { padding: 12px; }
+      .khair-holding-card .hc-value { font-size: 18px; }
+      .khair-holding-card .hc-name { font-size: 13.5px; }
 
       .khair-month-tile { padding: 12px; flex-direction: column; align-items: flex-start; gap: 8px; }
       .khair-month-tile .mt-metrics { gap: 8px; font-size: 11.5px; }
@@ -1477,7 +1528,6 @@ if "view_month" in qp:
     st.query_params["page"] = current_page
     st.rerun()
 
-# Handle manual refresh — clear cache, reset timestamp
 if "refresh" in qp:
     st.cache_data.clear()
     st.session_state.pop("sheet_data", None)
@@ -1615,7 +1665,30 @@ for idx, row in members.iterrows():
 pending.sort(key=lambda d: (-d["Unpaid months"], d["Name"].lower()))
 
 # ═══════════════════════════════════════════════════════════════
-# MONTH-BY-MONTH GRID
+# MONTH-BY-MONTH — COMPACT (member detail popup)
+# ═══════════════════════════════════════════════════════════════
+def render_month_grid_compact(row, months_list):
+    """Compact version: month + paid/pending status only, no BHD."""
+    cells = ""
+    for i, mm in enumerate(months_list):
+        amt = float(row[mm]) if mm in row else 0.0
+        is_paid = amt > 0
+        cls = "paid" if is_paid else "pending"
+        status_str = "Paid" if is_paid else "Pending"
+        bar_width = "100%" if is_paid else "40%"
+        cells += f"""
+        <div class="khair-mb {cls}" style="--i:{i}">
+          <div class="mb-month">{month_label(mm)}</div>
+          <div class="mb-status">{status_str}</div>
+          <div class="mb-dot"></div>
+          <div class="mb-bottom-bar"><div style="width:{bar_width}"></div></div>
+        </div>
+        """
+    return f'<div class="khair-month-grid-compact">{cells}</div>'
+
+
+# ═══════════════════════════════════════════════════════════════
+# MONTH-BY-MONTH — FULL (reminders quick view)
 # ═══════════════════════════════════════════════════════════════
 def render_month_grid(row, months_list):
     cells = ""
@@ -1628,10 +1701,7 @@ def render_month_grid(row, months_list):
         bar_width = "100%" if is_paid else "40%"
         cells += f"""
         <div class="khair-mb {cls}" style="--i:{i}">
-          <div class="mb-top">
-            <span class="mb-month">{month_label(mm)}</span>
-            <span class="mb-dot"></span>
-          </div>
+          <div class="mb-month">{month_label(mm)}</div>
           <div class="mb-value">{value_str}</div>
           <div class="mb-label">{label_str}</div>
           <div class="mb-bottom-bar"><div style="width:{bar_width}"></div></div>
@@ -1724,7 +1794,7 @@ def show_member_popup(name):
     """)
 
     st.html('<div class="khair-section-heading">Month-by-month</div>')
-    st.html(render_month_grid(row, months))
+    st.html(render_month_grid_compact(row, months))
 
 
 @st.dialog("Month summary", width="large")
@@ -1827,7 +1897,6 @@ page = st.session_state.page
 # ═══════════════════════════════════════════════════════════════
 if page == "dashboard":
     render_ticker()
-    # last update timestamp
     last_ts = st.session_state.last_refresh_ts or data.get("loaded_at")
     if last_ts:
         formatted = last_ts.strftime("%d %b %Y · %H:%M")
@@ -2143,7 +2212,7 @@ elif page == "ledger":
         """)
 
 # ═══════════════════════════════════════════════════════════════
-# GOLD
+# GOLD — redesigned: P/L hero + 2 holding cards (22K / 24K)
 # ═══════════════════════════════════════════════════════════════
 elif page == "gold":
     st.html(f"""
@@ -2166,42 +2235,65 @@ elif page == "gold":
         badge_cls = "gain" if is_gain else "loss"
         arrow = "▲" if is_gain else "▼"
 
+        # Top: P/L hero + two holding cards
         st.html(f"""
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px">
+        <div class="khair-gold-top">
           <div class="khair-gold-hero {hero_cls}">
-            <div>
-              <div class="gh-label">Total P/L</div>
-              <div class="gh-row">
-                <div class="gh-value">{"+BHD" if is_gain else "-BHD"} {abs(total_pnl):,.2f}</div>
-                <span class="khair-pl-badge {badge_cls}">
-                  <span class="arrow">{arrow}</span>
-                  {"PROFIT" if is_gain else "LOSS"}
-                </span>
-              </div>
-              <div class="gh-sub">{total_pct:+.2f}% vs cost</div>
+            <div class="gh-label">Total P/L</div>
+            <div class="gh-row">
+              <div class="gh-value">{"+BHD" if is_gain else "-BHD"} {abs(total_pnl):,.2f}</div>
+              <span class="khair-pl-badge {badge_cls}">
+                <span class="arrow">{arrow}</span>
+                {"PROFIT" if is_gain else "LOSS"}
+              </span>
             </div>
+            <div class="gh-sub">{total_pct:+.2f}% vs purchase cost</div>
           </div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-            <div class="khair-kpi" style="padding:12px">
-              <div class="head"><div class="label">Weight</div><div class="ic">⚖</div></div>
-              <div class="value" style="font-size:18px"><span>{gold_weight_total:g}</span><span class="cur">g</span></div>
-              <div class="hint">{len(positions)} items</div>
+          <div class="khair-holding-card {'gain' if positions[0]['P/L'] >= 0 else 'loss'}">
+            <div class="hc-head">
+              <div class="hc-name">{positions[0]['Holding']}</div>
+              <div class="hc-weight">{positions[0]['Weight']:g} g</div>
             </div>
-            <div class="khair-kpi {'success' if spread >= 0 else 'danger'}" style="padding:12px">
-              <div class="head"><div class="label">Spread/g</div><div class="ic">⇅</div></div>
-              <div class="value" style="font-size:18px"><span>{"+" if spread >= 0 else "−"}BHD {abs(spread):,.2f}</span></div>
-              <div class="hint">Weighted</div>
+            <div class="hc-value">BHD {positions[0]['Value']:,.2f}</div>
+            <div class="hc-meta">
+              <span>Live <strong>BHD {positions[0]['Rate']:.2f}/g</strong></span>
+              <span>Buy <strong>BHD {positions[0]['Purchase rate']:.2f}/g</strong></span>
+              <span style="color:{'var(--success)' if positions[0]['P/L'] >= 0 else 'var(--danger)'};font-weight:700">
+                {positions[0]['P/L']:+,.2f}
+              </span>
             </div>
           </div>
         </div>
         """)
 
+        # Second holding card (24K) if exists
+        if len(positions) > 1:
+            p1 = positions[1]
+            st.html(f"""
+            <div class="khair-holding-card {'gain' if p1['P/L'] >= 0 else 'loss'}"
+                 style="margin-bottom:14px">
+              <div class="hc-head">
+                <div class="hc-name">{p1['Holding']}</div>
+                <div class="hc-weight">{p1['Weight']:g} g</div>
+              </div>
+              <div class="hc-value">BHD {p1['Value']:,.2f}</div>
+              <div class="hc-meta">
+                <span>Live <strong>BHD {p1['Rate']:.2f}/g</strong></span>
+                <span>Buy <strong>BHD {p1['Purchase rate']:.2f}/g</strong></span>
+                <span style="color:{'var(--success)' if p1['P/L'] >= 0 else 'var(--danger)'};font-weight:700">
+                  {p1['P/L']:+,.2f}
+                </span>
+              </div>
+            </div>
+            """)
+
+        # Amount & weight bought + Current value + P/L per member + P/L %
         st.html(f"""
         <section class="khair-kpi-row">
           <div class="khair-kpi primary" style="--i:0">
-            <div class="head"><div class="label">Amount bought</div><div class="ic">◉</div></div>
+            <div class="head"><div class="label">Amount &amp; weight bought</div><div class="ic">◉</div></div>
             <div class="value"><span class="cur">BHD</span><span>{total_cost:,.2f}</span></div>
-            <div class="hint">Total cost</div>
+            <div class="hint">{gold_weight_total:g} g total weight</div>
           </div>
           <div class="khair-kpi" style="--i:1">
             <div class="head"><div class="label">Current value</div><div class="ic">◆</div></div>
@@ -2220,31 +2312,6 @@ elif page == "gold":
           </div>
         </section>
         """)
-
-        for p in positions:
-            p_gain = p["P/L"] >= 0
-            p_badge = "gain" if p_gain else "loss"
-            p_arrow = "▲" if p_gain else "▼"
-            st.html(f"""
-            <div class="khair-card" style="margin-bottom:10px;padding:14px">
-              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
-                <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-                  <div>
-                    <div style="font-size:14.5px;font-weight:700;color:var(--ink)">{p['Holding']}</div>
-                    <div style="font-size:11.5px;color:var(--muted);margin-top:2px">{p['Weight']:g} g</div>
-                  </div>
-                  <span class="khair-pl-badge {p_badge}">
-                    <span class="arrow">{p_arrow}</span>
-                    {p['P/L']:+,.2f} BHD
-                  </span>
-                </div>
-                <div style="display:flex;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:11.5px">
-                  <div>Live <strong style="color:var(--ink)">BHD {p['Rate']:.2f}/g</strong></div>
-                  <div>Buy <strong style="color:var(--ink)">BHD {p['Purchase rate']:.2f}/g</strong></div>
-                </div>
-              </div>
-            </div>
-            """)
 
         st.html('<div class="khair-section-heading">5-Year Gold Price Trend</div>')
         current_22k = gold["22K"] if gold else 0
